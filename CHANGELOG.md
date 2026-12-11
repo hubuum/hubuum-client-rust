@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-11
+
+This release explicitly targets Hubuum server v0.0.25.
+
 ### Security
 
 - Require `serde_json` 1.0.157 or later to address
@@ -36,7 +40,6 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
 
 ### Changed
 
-- The unreleased server contract target is v0.0.25; qualification is pending.
 - **Breaking server behavior:** direct authentication preflight and reset and
   authorization replacement and reset now return a conflict. Migrate these
   changes to verified security candidates, using `release_ownership` to return
