@@ -79,7 +79,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#project-authentication-apis" class="md-skip">
+        <a href="#external-authentication" class="md-skip">
           Skip to content
         </a>
       
@@ -1662,14 +1662,10 @@
   
 
 
-<h1 id="project-authentication-apis">Project authentication APIs<a class="headerlink" href="#project-authentication-apis" title="Permanent link">&para;</a></h1>
-<p>These APIs belong to Project #6 on <code>project/auth-support</code> and were qualified
-against the accepted server candidate in
-<a href="https://github.com/hubuum/hubuum-client-rust/blob/173e34edb50e14990a0d59abccd90fcde73bd45f/openapi/authentication-project-source.json"><code>authentication-project-source.json</code></a>.
-The unreleased development contract targets server <strong>v0.0.25</strong>, with final
-qualification pending. The published client 0.21.0 targeted server v0.0.22;
-these new methods do not establish support in that older image or authorize
-stable publication.</p>
+<h1 id="external-authentication">External authentication<a class="headerlink" href="#external-authentication" title="Permanent link">&para;</a></h1>
+<p>Rust client 0.22.0 supports these operations on Hubuum server v0.0.25. See
+<a href="../compatibility-evidence/#client-0220-release">release verification</a> for the
+server image, contract and qualification results.</p>
 <p>For low-level hosted browser operations, point an unauthenticated client at the
 public browser URL. Form submissions send that URL's origin. Forward each
 <code>Set-Cookie</code> response header separately. A web application that submits a form

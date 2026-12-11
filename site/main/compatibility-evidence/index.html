@@ -1265,6 +1265,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#client-0220-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Client 0.22.0 release
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#client-0210-release" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1705,6 +1716,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#client-0220-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Client 0.22.0 release
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#client-0210-release" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1975,10 +1997,7 @@
 a server release when its pinned OpenAPI contract comes from that server tag and
 the complete Docker-backed library and consumer integration suites pass against
 an immutable image for the same release.</p>
-<p>Client 0.21.0 targets the released v0.0.22 contract. Typed runtime-settings
-helpers discover server-provided fields and explanations. Authenticated relative
-routes remain available through <code>raw()</code> as an extension point for additional
-operations; <a href="../known-gaps/">known gaps</a> describe typed coverage.</p>
+<p>Client 0.22.0 targets server v0.0.25. Generated operations and models cover the release contract in both client modes.</p>
 <h2 id="compatibility-history">Compatibility history<a class="headerlink" href="#compatibility-history" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1990,6 +2009,12 @@ operations; <a href="../known-gaps/">known gaps</a> describe typed coverage.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>0.22.0</td>
+<td>0.0.25</td>
+<td><code>ghcr.io/hubuum/hubuum-server@sha256:914bb2feb7b3dbcb29d611b65e42c0f56e5b9a576b1f05ffe63c6d8d185d7888</code></td>
+<td>181 pinned integration and recovery cases and 64 external authentication checks. See <a href="#client-0220-release">release evidence</a>.</td>
+</tr>
 <tr>
 <td>0.21.0</td>
 <td>0.0.22</td>
@@ -2198,6 +2223,14 @@ operations; <a href="../known-gaps/">known gaps</a> describe typed coverage.</p>
 </table>
 <p>The client version 0.0.2 row predates and is unrelated to the independently
 versioned Hubuum server v0.0.2 release.</p>
+<h2 id="client-0220-release">Client 0.22.0 release<a class="headerlink" href="#client-0220-release" title="Permanent link">&para;</a></h2>
+<p>The tagged server contract covers 291 operations and 485 named schemas. Its SHA-256 is
+<code>4098983c0e86375a41d8c5e0f922c90e569bb7590a8ff2b5ac52a5acb93ea6f9</code>
+at server commit <code>ccf4f8456f24f6136286e82cda30fddfa3981a5a</code>. The immutable
+server image is <code>ghcr.io/hubuum/hubuum-server@sha256:914bb2feb7b3dbcb29d611b65e42c0f56e5b9a576b1f05ffe63c6d8d185d7888</code>.</p>
+<p>The library, standalone consumer and recovery suite passed 181 cases. The async
+and blocking consumers passed 64 checks across Keycloak ID-token, UserInfo and
+synthetic OAuth configurations. See the <a href="https://github.com/hubuum/hubuum-client-rust/pull/154">reviewed qualification</a>.</p>
 <h2 id="client-0210-release">Client 0.21.0 release<a class="headerlink" href="#client-0210-release" title="Permanent link">&para;</a></h2>
 <p>Client 0.21.0 targets the released Server v0.0.22 image:
 <code>ghcr.io/hubuum/hubuum-server@sha256:71ff4090eac071f23ae59f7265dc07165939d42771a73d1d291defa023b4964b</code>.

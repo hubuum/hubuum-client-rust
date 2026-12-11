@@ -1834,17 +1834,13 @@ an immutable image for the same release.</p>
 <p>Dedicated typed helpers do not necessarily exist for every server operation.
 Authenticated relative routes remain available through <code>raw()</code> while typed
 coverage evolves.</p>
-<p>Client 0.21.0 targets server v0.0.22 and its immutable release image.
+<p>Client 0.22.0 targets server v0.0.25 and its immutable release image.
 Replace the removed query-observation settings methods with the
 <a href="../query-usage/#runtime-settings-discovery">revision-checked runtime-settings API</a>.
 The typed-ID migration is documented in <a href="../migration-0.19/">the migration guide</a>.</p>
 <h2 id="compatibility-history">Compatibility history<a class="headerlink" href="#compatibility-history" title="Permanent link">&para;</a></h2>
-<p>The unreleased development contract is pinned to server v0.0.25. Its final
-library and consumer qualification remains pending. Earlier Project #6
-qualification used the separate immutable
-<a href="https://github.com/hubuum/hubuum-client-rust/blob/main/openapi/authentication-project-source.json">project candidate</a>. The authentication
-methods do not imply support in the released v0.0.22 image. See
-<a href="../external-authentication/">external authentication</a> for capability handling.</p>
+<p>The released contract covers all 291 operations and 485 schemas. See
+<a href="../external-authentication/">external authentication</a> for tested providers and credential handling.</p>
 <table>
 <thead>
 <tr>
@@ -1855,6 +1851,12 @@ methods do not imply support in the released v0.0.22 image. See
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>0.22.0</td>
+<td>0.0.25</td>
+<td><code>ghcr.io/hubuum/hubuum-server@sha256:914bb2feb7b3dbcb29d611b65e42c0f56e5b9a576b1f05ffe63c6d8d185d7888</code></td>
+<td>181 pinned integration and recovery cases and 64 external authentication checks. See <a href="../compatibility-evidence/#client-0220-release">release evidence</a>.</td>
+</tr>
 <tr>
 <td>0.21.0</td>
 <td>0.0.22</td>
@@ -2070,7 +2072,7 @@ methods do not imply support in the released v0.0.22 image. See
 <p>The client version 0.0.2 row predates and is unrelated to the independently
 versioned Hubuum server v0.0.2 release.</p>
 <h2 id="before-upgrading">Before upgrading<a class="headerlink" href="#before-upgrading" title="Permanent link">&para;</a></h2>
-<p>Client 0.21.0 targets server v0.0.22. Use fresh credential approvals for protected
+<p>Client 0.22.0 targets server v0.0.25. Use fresh credential approvals for protected
 mutations, and review <a href="../known-gaps/">known typed API gaps</a>. The client
 accepts backup formats 6, 7, 8, 9, and 10; the server decides whether it can restore one.
 For older Rust releases, check the linked migration notes before upgrading:
