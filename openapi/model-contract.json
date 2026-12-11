@@ -304,6 +304,7 @@
       "rust_type": "AuthenticationConfig",
       "direction": "response",
       "requiredness_exceptions": {
+        "browser": "Older servers omit hosted-browser settings; None preserves their absence.",
         "credential_activity_enabled": "Servers before 0.0.20 omit this setting; None preserves its absence without inventing a configured value.",
         "credential_activity_retention_days": "Servers before 0.0.20 omit this setting; None preserves its absence without inventing a configured value.",
         "credential_activity_source_cap": "Servers before 0.0.20 omit this setting; None preserves its absence without inventing a configured value.",
@@ -312,6 +313,18 @@
         "session_idle_seconds": "Servers before 0.0.20 omit this setting; None preserves its absence without inventing a configured value.",
         "session_retention_seconds": "Servers before 0.0.20 omit this setting; None preserves its absence without inventing a configured value."
       }
+    },
+    {
+      "openapi_schema": "BrowserSettings",
+      "rust_file": "src/types/config.rs",
+      "rust_type": "BrowserSettings",
+      "direction": "response"
+    },
+    {
+      "openapi_schema": "ReturnRegistration",
+      "rust_file": "src/types/config.rs",
+      "rust_type": "BrowserReturnRegistration",
+      "direction": "response"
     },
     {
       "openapi_schema": "PaginationConfig",
@@ -899,8 +912,8 @@
       "rust_file": "src/types/runtime_settings.rs",
       "rust_type": "RuntimeSettingsCatalogue",
       "direction": "response",
-      "rust_only_fields": {
-        "security": "Optional Project #6 capabilities from authentication-project.json; absent on the declared v0.0.22 baseline and omitted when None. This does not change the release compatibility target."
+      "requiredness_exceptions": {
+        "security": "Older servers omit these capabilities; None preserves their absence."
       }
     },
     {

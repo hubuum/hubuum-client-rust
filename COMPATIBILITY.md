@@ -16,12 +16,12 @@ The typed-ID migration is documented in [the migration guide](docs/migration-0.1
 
 ## Compatibility history
 
-Project #6 uses the separate immutable pins in
-[the project contract](openapi/authentication-project-source.json). Its new
-authentication methods require that server candidate and do not imply support in
-the released v0.0.22 image. Released-baseline and project live-consumer qualification
-remain separate evidence. See [external authentication](docs/external-authentication.md)
-for migration and capability handling. This work does not publish stable packages.
+The unreleased development contract is pinned to server v0.0.25. Its final
+library and consumer qualification remains pending. Earlier Project #6
+qualification used the separate immutable
+[project candidate](openapi/authentication-project-source.json). The authentication
+methods do not imply support in the released v0.0.22 image. See
+[external authentication](docs/external-authentication.md) for capability handling.
 
 | Client version | Server target | Tested server image | [Evidence](docs/compatibility-evidence.md#compatibility-history) |
 | --- | --- | --- | --- |
@@ -160,7 +160,9 @@ forms must reject unknown catalogue versions, ignore unfamiliar annotations, and
 leave unsupported field shapes read-only. Handle a stale revision by refetching
 for human review, without automatically replaying the edit. A committed response
 reports application by the responding replica separately from other replicas.
-Authentication retains its dedicated preflight workflow.
+On v0.0.25, authentication and authorization changes and ownership releases
+require verified security candidates instead of the former direct preflight and
+reset workflows.
 
 The contract is implemented in [server PR #584](https://github.com/hubuum/hubuum/pull/584).
 Each field's `title`, `description`, `default`, bounds and `x-unit` are preserved

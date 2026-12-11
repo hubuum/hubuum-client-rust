@@ -64,12 +64,12 @@ pub use computed::{
     ComputedResultType, ComputedScope, PersonalComputedFieldDefinitionRequest, SharedComputedScope,
 };
 pub use config::{
-    AuthenticationConfig, BackupConfig, ClientAllowlistStatus, ClientAuthenticationConfig,
-    ClientConfig, ClientPaginationConfig, DEFAULT_METRICS_PATH, DatabaseConfig, EventConfig,
-    ExportConfig, NetworkConfig, PaginationConfig, PermissionConfig, RemoteCallConfig,
-    RestoreConfig, RunningConfig, RunningLoginRateLimitConfig, SamplingRatio,
-    SchemaValidationConfig, SecretSourceConfig, SecretStatus, ServerConfig, TaskConfig, TlsConfig,
-    TracingConfig,
+    AuthenticationConfig, BackupConfig, BrowserReturnRegistration, BrowserSettings,
+    ClientAllowlistStatus, ClientAuthenticationConfig, ClientConfig, ClientPaginationConfig,
+    DEFAULT_METRICS_PATH, DatabaseConfig, EventConfig, ExportConfig, NetworkConfig,
+    PaginationConfig, PermissionConfig, RemoteCallConfig, RestoreConfig, RunningConfig,
+    RunningLoginRateLimitConfig, SamplingRatio, SchemaValidationConfig, SecretSourceConfig,
+    SecretStatus, ServerConfig, TaskConfig, TlsConfig, TracingConfig,
 };
 pub use credential_activity::{
     CredentialActivityPageOptions, CredentialActivityResponse, CredentialCreationResponse,

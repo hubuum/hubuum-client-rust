@@ -23,8 +23,16 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
   rotating session/store adoption. Hubuum owns upstream protocol exchange.
 - Runtime LDAP/OIDC/OAuth candidate administration with typed credential actions,
   verified activation receipts, revisions, locks and replica status. See
-  [external authentication](docs/external-authentication.md). The released server
-  v0.0.22 target stays unchanged; new methods require the pinned project candidate.
+  [external authentication](docs/external-authentication.md).
+- Hosted browser settings and security-candidate IDs in administrative responses.
+
+### Changed
+
+- The unreleased server contract target is v0.0.25; qualification is pending.
+- **Breaking server behavior:** direct authentication preflight and reset and
+  authorization replacement and reset now return a conflict. Migrate these
+  changes to verified security candidates, using `release_ownership` to return
+  a group to deployment ownership.
 
 ### Fixed
 

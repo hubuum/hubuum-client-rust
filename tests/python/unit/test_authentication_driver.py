@@ -58,9 +58,30 @@ class ControllerTests(unittest.TestCase):
                     {"source_live_fixture_sha256": fixtures}), mock.patch.object(driver.subprocess,
                     "check_output", side_effect=[driver.SOURCE["accepted_server_source"] + "\n",
                                                 json.dumps([{"Id": "sha256:unqualified"}])]) as command:
-                with self.assertRaisesRegex(RuntimeError, "not a qualified immutable candidate"):
+                with self.assertRaisesRegex(RuntimeError, "does not match an allowed immutable input"):
                     driver.main()
             self.assertEqual(command.call_count, 2)
+            self.assertFalse((root / "evidence").exists())
+
+    def test_release_image_must_match_pinned_digest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = root / "fixture.py"
+            fixture.write_text("# fixture\n")
+            release = {
+                "server_source": "release-commit",
+                "image_digest": "sha256:expected",
+                "fixture_sha256": {"fixture.py": hashlib.sha256(fixture.read_bytes()).hexdigest()},
+            }
+            args = ["driver", "--released-server", "--server-source", str(root),
+                    "--image", "unqualified:tag", "--consumer", str(root / "consumer"),
+                    "--profile", "oauth", "--evidence", str(root / "evidence")]
+            with mock.patch.object(sys, "argv", args), mock.patch.dict(driver.SOURCE,
+                    {"release_verification": release}), mock.patch.object(driver.subprocess,
+                    "check_output", side_effect=["release-commit\n",
+                                                json.dumps([{"Id": "sha256:other", "RepoDigests": []}])]):
+                with self.assertRaisesRegex(RuntimeError, "does not match an allowed immutable input"):
+                    driver.main()
             self.assertFalse((root / "evidence").exists())
 
 
