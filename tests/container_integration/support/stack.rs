@@ -50,9 +50,14 @@ fn container_runtime() -> Result<String, String> {
 }
 
 fn container(args: &[String]) -> Result<String, String> {
+    container_with_env(args, &[])
+}
+
+fn container_with_env(args: &[String], environment: &[(&str, &str)]) -> Result<String, String> {
     let runtime = container_runtime()?;
     let output = Command::new(&runtime)
         .args(args)
+        .envs(environment.iter().copied())
         .output()
         .map_err(|err| format!("failed to run `{runtime} {}`: {err}", args.join(" ")))?;
 
@@ -585,45 +590,67 @@ impl StackResources {
         } = self;
         let database_url =
             format!("postgres://{DB_USER}:{DB_PASSWORD}@{db_container_name}/{DB_NAME}");
-        if let Err(err) = container(&[
-            "run".to_string(),
-            "-d".to_string(),
-            "--name".to_string(),
-            server_container_name.clone(),
-            "--network".to_string(),
-            network_name.clone(),
-            "-p".to_string(),
-            "127.0.0.1::8080".to_string(),
-            "-e".to_string(),
-            "HUBUUM_BIND_IP=0.0.0.0".to_string(),
-            "-e".to_string(),
-            "HUBUUM_BIND_PORT=8080".to_string(),
-            "-e".to_string(),
-            format!("HUBUUM_CLIENT_ALLOWLIST={}", client_allowlist()),
-            "-e".to_string(),
-            "HUBUUM_LOG_LEVEL=debug".to_string(),
-            "-e".to_string(),
-            "HUBUUM_QUERY_OBSERVATIONS_ENABLED=true".to_string(),
-            "-e".to_string(),
-            "HUBUUM_QUERY_OBSERVATIONS_SAMPLE_EVERY=1".to_string(),
-            "-e".to_string(),
-            "HUBUUM_AUTH_CONFIG_PATH=/etc/hubuum/auth-providers.toml".to_string(),
-            "-e".to_string(),
-            format!("HUBUUM_DATABASE_URL={database_url}"),
-            "-e".to_string(),
-            format!("DATABASE_URL={database_url}"),
-            "-e".to_string(),
-            "SSL_CERT_FILE=/etc/hubuum/ldap-certs/ca.crt".to_string(),
-            "--mount".to_string(),
-            format!(
-                "type=bind,source={auth_config_path},target=/etc/hubuum/auth-providers.toml,readonly"
-            ),
-            "--mount".to_string(),
-            format!(
-                "type=volume,source={ldap_cert_volume_name},target=/etc/hubuum/ldap-certs,readonly"
-            ),
-            server_image(),
-        ]) {
+        let key_output = Command::new("openssl")
+            .args(["rand", "-base64", "32"])
+            .output()
+            .map_err(|err| format!("failed to generate integration encryption key: {err}"))?;
+        if !key_output.status.success() {
+            return Err("failed to generate integration encryption key".to_string());
+        }
+        let key = format!(
+            "base64:{}",
+            std::str::from_utf8(&key_output.stdout)
+                .map_err(|err| format!("invalid integration encryption key output: {err}"))?
+                .trim()
+        );
+        if let Err(err) = container_with_env(
+            &[
+                "run".to_string(),
+                "-d".to_string(),
+                "--name".to_string(),
+                server_container_name.clone(),
+                "--network".to_string(),
+                network_name.clone(),
+                "-p".to_string(),
+                "127.0.0.1::8080".to_string(),
+                "-e".to_string(),
+                "HUBUUM_BIND_IP=0.0.0.0".to_string(),
+                "-e".to_string(),
+                "HUBUUM_BIND_PORT=8080".to_string(),
+                "-e".to_string(),
+                format!("HUBUUM_CLIENT_ALLOWLIST={}", client_allowlist()),
+                "-e".to_string(),
+                "HUBUUM_LOG_LEVEL=debug".to_string(),
+                "-e".to_string(),
+                "HUBUUM_QUERY_OBSERVATIONS_ENABLED=true".to_string(),
+                "-e".to_string(),
+                "HUBUUM_QUERY_OBSERVATIONS_SAMPLE_EVERY=1".to_string(),
+                "-e".to_string(),
+                "HUBUUM_AUTH_CONFIG_PATH=/etc/hubuum/auth-providers.toml".to_string(),
+                "-e".to_string(),
+                "HUBUUM_AUTH_RUNTIME_ALLOW_PRIVATE_TARGETS=true".to_string(),
+                "-e".to_string(),
+                "HUBUUM_RUNTIME_SETTINGS_ENCRYPTION_KEY_REF=fixture".to_string(),
+                "-e".to_string(),
+                "HUBUUM_RUNTIME_SETTINGS_KEY_FIXTURE".to_string(),
+                "-e".to_string(),
+                format!("HUBUUM_DATABASE_URL={database_url}"),
+                "-e".to_string(),
+                format!("DATABASE_URL={database_url}"),
+                "-e".to_string(),
+                "SSL_CERT_FILE=/etc/hubuum/ldap-certs/ca.crt".to_string(),
+                "--mount".to_string(),
+                format!(
+                    "type=bind,source={auth_config_path},target=/etc/hubuum/auth-providers.toml,readonly"
+                ),
+                "--mount".to_string(),
+                format!(
+                    "type=volume,source={ldap_cert_volume_name},target=/etc/hubuum/ldap-certs,readonly"
+                ),
+                server_image(),
+            ],
+            &[("HUBUUM_RUNTIME_SETTINGS_KEY_FIXTURE", &key)],
+        ) {
             return Err(format!(
                 "failed to start hubuum server container `{server_container_name}`: {err}"
             ));
@@ -833,6 +860,15 @@ mod tests {
             &runtime,
             r#"#!/bin/sh
 printf '%s\n' "$*" >> "$HUBUUM_TEST_COMMAND_LOG"
+case "$*" in
+    *HUBUUM_RUNTIME_SETTINGS_KEY_FIXTURE=*) exit 1 ;;
+    *HUBUUM_RUNTIME_SETTINGS_KEY_FIXTURE*)
+        case "${HUBUUM_RUNTIME_SETTINGS_KEY_FIXTURE:-}" in
+            base64:*) ;;
+            *) exit 1 ;;
+        esac
+        ;;
+esac
 case "$1" in
     inspect) printf 'healthy\n' ;;
     port) printf 'invalid-port\n' ;;
@@ -863,6 +899,8 @@ exit 0
             String::from_utf8_lossy(&output.stderr)
         );
         let commands = std::fs::read_to_string(log).unwrap();
+        assert!(commands.contains("-e HUBUUM_RUNTIME_SETTINGS_ENCRYPTION_KEY_REF=fixture"));
+        assert!(commands.contains("-e HUBUUM_RUNTIME_SETTINGS_KEY_FIXTURE"));
         let commands: Vec<_> = commands.lines().collect();
         let cleanup = &commands[commands.len() - 3..];
         assert!(cleanup[0].starts_with("rm -f hubuum-it-server-"));

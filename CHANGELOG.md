@@ -16,6 +16,47 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
   URL origin resolution.
   [RustSec advisory RUSTSEC-2026-0592](https://rustsec.org/advisories/RUSTSEC-2026-0592.html)
 
+### Added
+
+- Generated blocking and async bindings for all v0.0.25 OpenAPI operations,
+  with UUIDs, validated IDs, tagged alternatives and explicit nullability.
+  Hosted browser operations expose HTML, redirect locations and cookies.
+- Typed runtime-settings snapshots, audit history, pagination replacement and
+  query-observation replacement. OIDC and OAuth candidate constructors accept
+  typed provider definitions, including membership, admission and delegated
+  bearer configuration. Existing JSON inputs are checked during construction.
+
+- Project-only async/blocking external-authentication interactions, redacted
+  proofs, bounded polling, cancellation, exact-family cleanup and ordinary
+  rotating session/store adoption. Hubuum owns upstream protocol exchange.
+- Runtime LDAP/OIDC/OAuth candidate administration with typed credential actions,
+  verified activation receipts, revisions, locks and replica status. See
+  [external authentication](docs/external-authentication.md).
+- Hosted browser settings and security-candidate IDs in administrative responses.
+
+### Changed
+
+- The unreleased server contract target is v0.0.25; qualification is pending.
+- **Breaking server behavior:** direct authentication preflight and reset and
+  authorization replacement and reset now return a conflict. Migrate these
+  changes to verified security candidates, using `release_ownership` to return
+  a group to deployment ownership.
+
+### Fixed
+
+- Include the generated OpenAPI modules in the published crate.
+- Hosted browser form submissions send the origin of the browser-facing client,
+  including non-default ports.
+
+- Authentication candidates accept a write-only administrator password for assigning
+  LDAP, OIDC and OAuth deployment secret references. Browser interactions support
+  a separately configured public browser origin for internal API clients.
+- Runtime Treetop candidates accept the deployment-only trust profile and
+  timeouts up to the server's 60,000 ms ceiling.
+- Fresh approvals keep their original bearer through the exact mutation instead
+  of refreshing onto another credential. Obtain a new approval after replacement
+  or expiry.
+
 ## [0.21.0] - 2026-11-09
 
 This release explicitly targets Hubuum server v0.0.22. Upgrade the server before

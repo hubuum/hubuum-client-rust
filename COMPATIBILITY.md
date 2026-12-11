@@ -16,6 +16,13 @@ The typed-ID migration is documented in [the migration guide](docs/migration-0.1
 
 ## Compatibility history
 
+The unreleased development contract is pinned to server v0.0.25. Its final
+library and consumer qualification remains pending. Earlier Project #6
+qualification used the separate immutable
+[project candidate](openapi/authentication-project-source.json). The authentication
+methods do not imply support in the released v0.0.22 image. See
+[external authentication](docs/external-authentication.md) for capability handling.
+
 | Client version | Server target | Tested server image | [Evidence](docs/compatibility-evidence.md#compatibility-history) |
 | --- | --- | --- | --- |
 | 0.21.0 | 0.0.22 | `ghcr.io/hubuum/hubuum-server@sha256:71ff4090eac071f23ae59f7265dc07165939d42771a73d1d291defa023b4964b` | 181 library, consumer, and recovery test results passed on 2026-11-09; see [0.21 evidence](docs/compatibility-evidence.md#client-0210-release). |
@@ -153,7 +160,9 @@ forms must reject unknown catalogue versions, ignore unfamiliar annotations, and
 leave unsupported field shapes read-only. Handle a stale revision by refetching
 for human review, without automatically replaying the edit. A committed response
 reports application by the responding replica separately from other replicas.
-Authentication retains its dedicated preflight workflow.
+On v0.0.25, authentication and authorization changes and ownership releases
+require verified security candidates instead of the former direct preflight and
+reset workflows.
 
 The contract is implemented in [server PR #584](https://github.com/hubuum/hubuum/pull/584).
 Each field's `title`, `description`, `default`, bounds and `x-unit` are preserved

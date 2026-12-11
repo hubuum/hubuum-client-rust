@@ -6,7 +6,7 @@
 
 //! A hubuum API client library.
 //!
-//! Version 0.21.0 targets Hubuum server v0.0.22. See the repository's
+//! This development version targets Hubuum server v0.0.25. See the repository's
 //! `COMPATIBILITY.md` for the tested image digest and compatibility history.
 //!
 //! async:
@@ -39,13 +39,14 @@
 //! ```
 pub mod client;
 pub mod errors;
+pub mod openapi;
 pub mod resources;
 pub mod types;
 
 mod endpoints;
 
 /// Hubuum server release targeted by this client release.
-pub const TARGET_SERVER_VERSION: &str = "0.0.22";
+pub const TARGET_SERVER_VERSION: &str = "0.0.25";
 
 // Re-export commonly used items
 #[cfg(feature = "async")]
@@ -54,9 +55,11 @@ pub use client::AsyncTransport;
 pub use client::BlockingTransport;
 #[cfg(feature = "async")]
 pub use client::{
-    ApprovedCredentialOperation, ClassNameObjects, ClassNameScope, ClassQueryUsage, ClassSchema,
-    Client, CollectionScope, CredentialApprovals, ExportOutputStream, ItemStream, ObjectNameScope,
-    PageStream, SystemEventSubscriptions, TypedClass,
+    ApprovalCompletion, ApprovalInteraction, ApprovedCredentialOperation,
+    AuthenticationInteraction, ClassNameObjects, ClassNameScope, ClassQueryUsage, ClassSchema,
+    Client, CollectionScope, CredentialApprovals, ExportOutputStream, IssuedSessionCleanup,
+    ItemStream, LoginCompletion, LoginInteraction, ObjectNameScope, PageStream,
+    ProviderVerificationInteraction, SystemEventSubscriptions, TypedClass, VerificationCompletion,
 };
 pub use client::{
     Authenticated, IntoQueryFilters, MockTransport, Page, QueryBoolField, QueryJsonField,
@@ -140,8 +143,29 @@ pub use types::{
     UserParams, ValidatedExportScope,
 };
 pub use types::{
-    RuntimeSettingsCatalogue, RuntimeSettingsDescriptor, RuntimeSettingsGroupState,
-    RuntimeSettingsPatch, RuntimeSettingsUpdateResponse,
+    AuthenticationBrowserOrigin, AuthenticationInteractionId, AuthenticationInteractionRequest,
+    AuthenticationInteractionState, AuthenticationInteractionStatus, AuthenticationMethod,
+    AuthenticationMethods, AuthenticationNext, AuthenticationProviderId,
+    AuthenticationProviderKind, PasswordInteractionMode, SecurityCandidateId,
+    SecurityVerificationReceipt,
+};
+pub use types::{
+    AuthenticationEndpoint, AuthenticationProviderUpdate, DelegatedBearerPolicy,
+    LdapCandidateVerificationRequest, MembershipClaimSource, MembershipKeyMode, OAuthProfile,
+    OAuthProviderDefinition, OAuthSubjectType, OidcProviderDefinition, OidcSigningAlgorithm,
+    ProviderAdmission, ProviderClientAuthentication, ProviderConfigurationInput,
+    ProviderCredentialInput, ProviderMembership, RuntimeAuthorizationBackend,
+    RuntimeAuthorizationConnection, SecurityCandidateActivated, SecurityCandidateActivation,
+    SecurityCandidateCheck, SecurityCandidateGroupPreview, SecurityCandidateProvider,
+    SecurityCandidateReport, SecurityCandidateRequest, SecurityCandidateState,
+    SecurityCandidateVerification, SecurityCandidateVerificationPreview,
+    SecurityConfigurationSource, SecuritySettingsGroup,
+};
+pub use types::{
+    EffectiveAuthenticationSettings, RuntimeAuthenticationProviderState,
+    RuntimeSecurityCapabilities, RuntimeSettingsApplicationStatus, RuntimeSettingsCatalogue,
+    RuntimeSettingsDescriptor, RuntimeSettingsGroupState, RuntimeSettingsPatch,
+    RuntimeSettingsReplicaStatus, RuntimeSettingsUpdateResponse,
 };
 pub use types::{SessionClientId, SessionInfo};
 pub use types::{

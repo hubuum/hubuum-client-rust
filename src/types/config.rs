@@ -1,3 +1,5 @@
+use std::fmt;
+
 use serde::{Deserialize, Deserializer, Serialize, de};
 
 use super::QueryObservationConfig;
@@ -217,6 +219,9 @@ pub struct RemoteCallConfig {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AuthenticationConfig {
     pub token_lifetime_hours: i64,
+    /// Hosted browser configuration, absent on older servers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub browser: Option<BrowserSettings>,
     /// Whether credential source collection is enabled; absent on servers before 0.0.20.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub credential_activity_enabled: Option<bool>,
@@ -253,6 +258,44 @@ pub struct AuthenticationConfig {
     pub admin_identity_scope: Option<String>,
     pub provider_config_path: SecretStatus,
     pub login_rate_limit: RunningLoginRateLimitConfig,
+}
+
+/// Hosted browser authentication settings.
+#[non_exhaustive]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct BrowserSettings {
+    pub origin: Option<String>,
+    pub allow_loopback_http: bool,
+    pub return_targets: Vec<BrowserReturnRegistration>,
+}
+
+impl fmt::Debug for BrowserSettings {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("BrowserSettings")
+            .field("origin", &"<redacted>")
+            .field("allow_loopback_http", &self.allow_loopback_http)
+            .field("return_targets", &self.return_targets)
+            .finish()
+    }
+}
+
+/// A registered browser return target.
+#[non_exhaustive]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct BrowserReturnRegistration {
+    pub id: String,
+    pub client_id: String,
+    pub uri: String,
+}
+
+impl fmt::Debug for BrowserReturnRegistration {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("BrowserReturnRegistration")
+            .field("id", &self.id)
+            .field("client_id", &self.client_id)
+            .field("uri", &"<redacted>")
+            .finish()
+    }
 }
 
 /// Redacted login rate-limit configuration in the administrative process view.
@@ -378,7 +421,37 @@ pub struct TracingConfig {
 
 #[cfg(test)]
 mod tests {
-    use super::SamplingRatio;
+    use super::{BrowserSettings, SamplingRatio};
+
+    #[test]
+    fn browser_settings_roundtrip() {
+        let value = serde_json::json!({
+            "origin": "https://internal.example",
+            "allow_loopback_http": false,
+            "return_targets": [{
+                "id": "console",
+                "client_id": "frontend",
+                "uri": "https://internal.example/callback"
+            }]
+        });
+        let settings: BrowserSettings = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&settings).unwrap(), value);
+    }
+
+    #[test]
+    fn browser_settings_debug_redacts_urls() {
+        let settings: BrowserSettings = serde_json::from_value(serde_json::json!({
+            "origin": "https://internal.example",
+            "allow_loopback_http": false,
+            "return_targets": [{
+                "id": "console",
+                "client_id": "frontend",
+                "uri": "https://internal.example/callback"
+            }]
+        }))
+        .unwrap();
+        assert!(!format!("{settings:?}").contains("internal.example"));
+    }
 
     #[rstest::rstest]
     #[case(0.0)]

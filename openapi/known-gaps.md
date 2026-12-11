@@ -1,6 +1,6 @@
-# Known Hubuum server v0.0.22 OpenAPI gaps
+# Known Hubuum server v0.0.25 OpenAPI gaps
 
-The pinned client contract records these limitations in the server v0.0.22
+The pinned client contract records these limitations in the server v0.0.25
 specification explicitly:
 
 - `GET /api/v1/search/stream` declares `text/event-stream` but does not
@@ -32,6 +32,8 @@ Rust wire models:
   older server responses.
 - `RunningConfig.query_observations` defaults to disabled collection for servers
   before v0.0.19.
+- `RuntimeSettingsCatalogue.security` and `AuthenticationConfig.browser` are
+  optional for compatibility with older servers.
 - `Object.data` remains optional for compatibility and serializes an explicit
   null when absent.
 - `TaskResponse.unattempted_items` defaults to zero for older responses that
@@ -65,7 +67,7 @@ server-validated.
 
 ## Credential approval coverage
 
-The pinned v0.0.22 contract includes both approval endpoints and the approval
+The pinned contract includes both approval endpoints and the approval
 headers on all six protected operations. The existing typed approval API covers
 them, and required integration checks assert enforcement. Ordinary mutation calls
 retain their behavior and can return `reauthentication_required`; applications
@@ -117,7 +119,7 @@ both client modes. Inventories preserve structured paths, sources, counts, and
 sample bounds. Profiling helpers validate options, wait only for full task
 success, retrieve retained reports, and provide a guarded explicit staging
 request. Reports do not activate policies; whole-class impact remains required.
-That release introduced a 261-operation contract; the current snapshot has 272 operations.
+That release introduced a 261-operation contract; the current snapshot has 291 operations.
 
 ## v0.0.20 coverage
 
@@ -182,8 +184,11 @@ edits, effective configuration, and restoration of deployment ownership in both
 client modes. A `404` means the capability is unavailable and must not trigger an
 unrevisioned fallback write.
 
-The complete snapshot and audit history, full-replacement PUT routes, and
-specialized authentication validation/preflight remain accessible through
-`raw()`. Generic PATCH cannot replace authentication providers; applications must
-implement that dedicated local-administrator workflow before offering those
-changes. These limitations apply to v0.0.22's newly added operations.
+Read the complete typed snapshot with `runtime_settings()` and page through
+audit records with `runtime_settings_history(group, limit, before_revision)`.
+`replace_pagination_settings()` and `replace_query_observation_settings()`
+return the committed revision and a typed snapshot. On v0.0.25, direct authentication
+preflight/reset and authorization replacement/reset return a conflict instead
+of applying changes. Use verified security candidates, including
+`release_ownership` for resets; generic PATCH cannot replace authentication
+providers.

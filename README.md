@@ -1,5 +1,9 @@
 # Hubuum client library (Rust)
 
+Project #6 authentication work on `project/auth-support` is documented in
+[external authentication](docs/external-authentication.md). The unreleased
+development contract now tracks server v0.0.25; final qualification is pending.
+
 [Documentation](https://hubuum.github.io/hubuum-client-rust/) · [Hubuum ecosystem](https://hubuum.github.io/)
 
 A Rust client library for the Hubuum API. It provides synchronous and asynchronous clients, type-state authentication, typed resource IDs, fluent query builders, and task helpers for long-running operations such as imports and exports.
@@ -18,8 +22,8 @@ See [runtime settings](docs/query-usage.md#runtime-settings-discovery) and
 `query_observations()` and `set_query_observations()` with
 `runtime_settings_group("query_observations")` and `patch_runtime_settings()`;
 use the fetched revision for every edit. Read ownership from runtime settings
-instead of `QueryObservationSettings::runtime_override`. The pinned contract
-contains 272 operations; dedicated helpers and remaining gaps are documented in
+instead of `QueryObservationSettings::runtime_override`. The development contract
+contains 291 operations; dedicated helpers and remaining gaps are documented in
 [typed API limitations](openapi/known-gaps.md).
 
 **Upgrading from 0.19:** complete `TaskDetails` struct literals must add
@@ -35,6 +39,14 @@ Upgrades from 0.18 or earlier also require the
 the fallible `token()` snapshot, and upgrade the server and restore executor together.
 See [session migration](docs/client-setup.md#rotating-interactive-sessions),
 [typed API limitations](openapi/known-gaps.md), and [release notes](CHANGELOG.md).
+
+The `hubuum_client::openapi` module exposes all 291 operations and 485 named
+schemas in the pinned v0.0.25 document. Pass an `operations` request to
+`client.openapi(...)` in the blocking or async client. Its return type
+preserves the HTTP status, response headers, and decoded body. Typed models
+distinguish omission and explicit null. Use the existing streaming methods
+for incremental SSE or export consumption. The generated transport buffers
+one response within the configured size limit.
 
 ## Features
 

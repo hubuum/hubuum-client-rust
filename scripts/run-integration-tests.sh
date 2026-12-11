@@ -410,6 +410,8 @@ container run -d \
 wait_for_db
 
 DATABASE_URL="postgres://${DB_USER}:${DB_PASSWORD}@${DB_CONTAINER}/${DB_NAME}"
+HUBUUM_RUNTIME_SETTINGS_KEY_FIXTURE="base64:$(openssl rand -base64 32)"
+export HUBUUM_RUNTIME_SETTINGS_KEY_FIXTURE
 
 echo "Applying Hubuum schema migrations with the target server image"
 container run --rm \
@@ -431,6 +433,9 @@ container run -d \
     -e "HUBUUM_QUERY_OBSERVATIONS_ENABLED=true" \
     -e "HUBUUM_QUERY_OBSERVATIONS_SAMPLE_EVERY=1" \
     -e "HUBUUM_AUTH_CONFIG_PATH=/etc/hubuum/auth-providers.toml" \
+    -e "HUBUUM_AUTH_RUNTIME_ALLOW_PRIVATE_TARGETS=true" \
+    -e "HUBUUM_RUNTIME_SETTINGS_ENCRYPTION_KEY_REF=fixture" \
+    -e HUBUUM_RUNTIME_SETTINGS_KEY_FIXTURE \
     -e "HUBUUM_DATABASE_URL=${DATABASE_URL}" \
     -e "DATABASE_URL=${DATABASE_URL}" \
     -e "SSL_CERT_FILE=/etc/hubuum/ldap-certs/ca.crt" \
@@ -438,8 +443,7 @@ container run -d \
     --mount "type=volume,source=${LDAP_CERT_VOLUME},target=/etc/hubuum/ldap-certs,readonly" \
     "${SERVER_IMAGE}" >/dev/null
 
-MAPPED_PORT="$(container port "${SERVER_CONTAINER}" 8080/tcp | awk -F: 'END {print $NF}')"
-if [[ -z "${MAPPED_PORT}" ]]; then
+if ! MAPPED_PORT="$(container port "${SERVER_CONTAINER}" 8080/tcp | awk -F: 'END {print $NF}')" || [[ -z "${MAPPED_PORT}" ]]; then
     echo "Failed to resolve mapped server port." >&2
     print_server_diagnostics
     exit 1
@@ -455,6 +459,8 @@ container run -d \
     --name "${RESTORE_EXECUTOR_CONTAINER}" \
     --network "${NETWORK_NAME}" \
     -e "HUBUUM_DATABASE_URL=${DATABASE_URL}" \
+    -e "HUBUUM_RUNTIME_SETTINGS_ENCRYPTION_KEY_REF=fixture" \
+    -e HUBUUM_RUNTIME_SETTINGS_KEY_FIXTURE \
     --entrypoint hubuum-admin \
     "${SERVER_IMAGE}" --restore-executor >/dev/null
 
@@ -522,6 +528,15 @@ if [[ "${RUN_E2E_CLIENT}" == "1" ]]; then
         blocking_restore_confirmation::without_history \
         async_restore_confirmation::with_history \
         async_restore_confirmation::without_history; do
+        # Earlier suites and each restore/recovery pair stage restores as the
+        # same administrator. Allow the server's admission window to expire.
+        echo "Waiting for restore admission window before ${restore_case}"
+        sleep 61
+        # Validated stages from earlier checks occupy durable capacity. The
+        # wrapper owns this disposable database and no restore is in flight.
+        container exec "${DB_CONTAINER}" \
+            psql -v ON_ERROR_STOP=1 -U "${DB_USER}" -d "${DB_NAME}" \
+            -c "DELETE FROM restore_jobs WHERE status = 'validated'"
         ADMIN_PASSWORD="$(reset_admin_password)"
         export HUBUUM_INTEGRATION_ADMIN_PASSWORD="${ADMIN_PASSWORD}"
         cargo test --locked -p e2e_client \

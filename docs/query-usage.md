@@ -114,8 +114,9 @@ The server preserves omitted fields and validates correlated limits atomically.
 On HTTP 412, refetch and review the edit; writes are not retried automatically.
 The update's `applied_by_responding_replica` does not acknowledge other replicas.
 Use `release_runtime_settings(group, revision)` only for an explicit reset to
-deployment ownership, using a newly read revision. Authentication settings retain
-their dedicated preflight workflow and are not writable through generic patches.
+deployment ownership, using a newly read revision. On v0.0.25, authentication
+and authorization changes and ownership releases use verified security
+candidates instead; they are not writable through generic patches.
 The blocking client exposes the same methods without `.await`.
 
 ## Prepare and clean up native indexes
