@@ -775,6 +775,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../external-authentication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project authentication
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../credential-approvals/" class="md-nav__link">
         
   
@@ -1622,6 +1649,15 @@ runs <code>hubuum-admin --migrate</code> before starting the server, starts a se
 data, exercises native query-usage preparation and cleanup between consumer phases,
 enables query observations with one sample per request, and tears everything down in a shell <code>trap</code> unless keep mode is enabled.</p>
 <p>Provider coverage discovers the unauthenticated provider list, rejects invalid LDAP credentials, logs in real directory users through both async and blocking clients, verifies synchronized user and group metadata, and exercises settings replace, merge-patch, get, and reset operations as an external user. The fixture configuration lives at <code>tests/container_integration/fixtures/auth-providers.toml</code>.</p>
+<p>The disposable server explicitly allows private authentication targets so its
+screened LDAP connection can reach the isolated Docker directory. This bootstrap
+setting is required by project authentication images; production keeps its own
+egress policy and verified TLS. It does not enable a runtime bypass.</p>
+<p>Both stack launchers require OpenSSL to generate an ephemeral runtime-settings
+encryption key. The wrapper shares that key with its restore executor.
+The full consumer restore tests wait between cases for the server's restore
+admission window to expire and remove validated test stages from the disposable
+database to free staging capacity.</p>
 <p>Both suites share public-API fixture helpers in the unpublished
 <code>integration_support</code> workspace crate. Scenario assertions remain in each suite.
 Mutating tests use <code>itest-&lt;case&gt;-&lt;run-id&gt;-&lt;sequence&gt;</code> resource names, with a random

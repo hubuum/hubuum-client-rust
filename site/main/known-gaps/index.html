@@ -79,7 +79,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#known-hubuum-server-v0022-openapi-gaps" class="md-skip">
+        <a href="#known-hubuum-server-v0025-openapi-gaps" class="md-skip">
           Skip to content
         </a>
       
@@ -756,6 +756,33 @@
     
   
   Scoped authentication
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../external-authentication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project authentication
 
     
   </span>
@@ -1645,8 +1672,8 @@
   
 
 
-<h1 id="known-hubuum-server-v0022-openapi-gaps">Known Hubuum server v0.0.22 OpenAPI gaps<a class="headerlink" href="#known-hubuum-server-v0022-openapi-gaps" title="Permanent link">&para;</a></h1>
-<p>The pinned client contract records these limitations in the server v0.0.22
+<h1 id="known-hubuum-server-v0025-openapi-gaps">Known Hubuum server v0.0.25 OpenAPI gaps<a class="headerlink" href="#known-hubuum-server-v0025-openapi-gaps" title="Permanent link">&para;</a></h1>
+<p>The pinned client contract records these limitations in the server v0.0.25
 specification explicitly:</p>
 <ul>
 <li><code>GET /api/v1/search/stream</code> declares <code>text/event-stream</code> but does not
@@ -1676,6 +1703,8 @@ Rust wire models:</p>
   older server responses.</li>
 <li><code>RunningConfig.query_observations</code> defaults to disabled collection for servers
   before v0.0.19.</li>
+<li><code>RuntimeSettingsCatalogue.security</code> and <code>AuthenticationConfig.browser</code> are
+  optional for compatibility with older servers.</li>
 <li><code>Object.data</code> remains optional for compatibility and serializes an explicit
   null when absent.</li>
 <li><code>TaskResponse.unattempted_items</code> defaults to zero for older responses that
@@ -1706,7 +1735,7 @@ class-name queries. See <a href="../querying/#filtering-by-related-objects">rela
 for group semantics and bounds. Additional raw query parameters remain
 server-validated.</p>
 <h2 id="credential-approval-coverage">Credential approval coverage<a class="headerlink" href="#credential-approval-coverage" title="Permanent link">&para;</a></h2>
-<p>The pinned v0.0.22 contract includes both approval endpoints and the approval
+<p>The pinned contract includes both approval endpoints and the approval
 headers on all six protected operations. The existing typed approval API covers
 them, and required integration checks assert enforcement. Ordinary mutation calls
 retain their behavior and can return <code>reauthentication_required</code>; applications
@@ -1749,7 +1778,7 @@ both client modes. Inventories preserve structured paths, sources, counts, and
 sample bounds. Profiling helpers validate options, wait only for full task
 success, retrieve retained reports, and provide a guarded explicit staging
 request. Reports do not activate policies; whole-class impact remains required.
-That release introduced a 261-operation contract; the current snapshot has 272 operations.</p>
+That release introduced a 261-operation contract; the current snapshot has 291 operations.</p>
 <h2 id="v0020-coverage">v0.0.20 coverage<a class="headerlink" href="#v0020-coverage" title="Permanent link">&para;</a></h2>
 <p>The original 257-operation v0.0.20 contract introduced the versioned session API. Both
 client modes provide <code>login_session</code>, <code>session_providers</code>, automatic refresh,
@@ -1802,11 +1831,14 @@ including unknown groups; older servers may omit it.</p>
 edits, effective configuration, and restoration of deployment ownership in both
 client modes. A <code>404</code> means the capability is unavailable and must not trigger an
 unrevisioned fallback write.</p>
-<p>The complete snapshot and audit history, full-replacement PUT routes, and
-specialized authentication validation/preflight remain accessible through
-<code>raw()</code>. Generic PATCH cannot replace authentication providers; applications must
-implement that dedicated local-administrator workflow before offering those
-changes. These limitations apply to v0.0.22's newly added operations.</p>
+<p>Read the complete typed snapshot with <code>runtime_settings()</code> and page through
+audit records with <code>runtime_settings_history(group, limit, before_revision)</code>.
+<code>replace_pagination_settings()</code> and <code>replace_query_observation_settings()</code>
+return the committed revision and a typed snapshot. On v0.0.25, direct authentication
+preflight/reset and authorization replacement/reset return a conflict instead
+of applying changes. Use verified security candidates, including
+<code>release_ownership</code> for resets; generic PATCH cannot replace authentication
+providers.</p>
 
 
 

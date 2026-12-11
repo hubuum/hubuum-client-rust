@@ -1003,6 +1003,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../external-authentication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project authentication
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../credential-approvals/" class="md-nav__link">
         
   
@@ -1812,6 +1839,12 @@ Replace the removed query-observation settings methods with the
 <a href="../query-usage/#runtime-settings-discovery">revision-checked runtime-settings API</a>.
 The typed-ID migration is documented in <a href="../migration-0.19/">the migration guide</a>.</p>
 <h2 id="compatibility-history">Compatibility history<a class="headerlink" href="#compatibility-history" title="Permanent link">&para;</a></h2>
+<p>The unreleased development contract is pinned to server v0.0.25. Its final
+library and consumer qualification remains pending. Earlier Project #6
+qualification used the separate immutable
+<a href="https://github.com/hubuum/hubuum-client-rust/blob/main/openapi/authentication-project-source.json">project candidate</a>. The authentication
+methods do not imply support in the released v0.0.22 image. See
+<a href="../external-authentication/">external authentication</a> for capability handling.</p>
 <table>
 <thead>
 <tr>
@@ -2100,7 +2133,9 @@ forms must reject unknown catalogue versions, ignore unfamiliar annotations, and
 leave unsupported field shapes read-only. Handle a stale revision by refetching
 for human review, without automatically replaying the edit. A committed response
 reports application by the responding replica separately from other replicas.
-Authentication retains its dedicated preflight workflow.</p>
+On v0.0.25, authentication and authorization changes and ownership releases
+require verified security candidates instead of the former direct preflight and
+reset workflows.</p>
 <p>The contract is implemented in <a href="https://github.com/hubuum/hubuum/pull/584">server PR #584</a>.
 Each field's <code>title</code>, <code>description</code>, <code>default</code>, bounds and <code>x-unit</code> are preserved
 in <code>RuntimeSettingsDescriptor::schema</code>. String enums may also carry

@@ -882,6 +882,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../external-authentication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project authentication
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../credential-approvals/" class="md-nav__link">
         
   
@@ -1653,8 +1680,9 @@ revision-checked partial edit:</p>
 On HTTP 412, refetch and review the edit; writes are not retried automatically.
 The update's <code>applied_by_responding_replica</code> does not acknowledge other replicas.
 Use <code>release_runtime_settings(group, revision)</code> only for an explicit reset to
-deployment ownership, using a newly read revision. Authentication settings retain
-their dedicated preflight workflow and are not writable through generic patches.
+deployment ownership, using a newly read revision. On v0.0.25, authentication
+and authorization changes and ownership releases use verified security
+candidates instead; they are not writable through generic patches.
 The blocking client exposes the same methods without <code>.await</code>.</p>
 <h2 id="prepare-and-clean-up-native-indexes">Prepare and clean up native indexes<a class="headerlink" href="#prepare-and-clean-up-native-indexes" title="Permanent link">&para;</a></h2>
 <p>There is no HTTP operation for running the native executor. An operator runs
