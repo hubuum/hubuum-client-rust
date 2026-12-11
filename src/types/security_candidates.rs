@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::{
-    AuthenticationProviderId, AuthenticationProviderKind, HubuumDateTime, ResourceRevision,
-    SecurityCandidateId, SecurityVerificationReceipt,
+    AuthenticationProviderId, AuthenticationProviderKind, HubuumDateTime, OAuthProviderDefinition,
+    OidcProviderDefinition, ResourceRevision, SecurityCandidateId, SecurityVerificationReceipt,
 };
 use crate::ApiError;
 
@@ -59,7 +59,7 @@ impl ProviderCredentialInput {
             || alias.len() > 128
             || !alias
                 .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"_-.:".contains(&b))
+                .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
         {
             return Err(ApiError::InvalidSecurityConfiguration);
         }
@@ -87,20 +87,18 @@ enum ConfigurationInput {
         fields: Map<String, Value>,
         password: LdapPasswordInput,
     },
-    Oidc {
-        fields: Map<String, Value>,
-        credential: ProviderCredentialInput,
-    },
-    Oauth {
-        fields: Map<String, Value>,
-        credential: ProviderCredentialInput,
-    },
+    Oidc(Box<BrowserDefinition<OidcProviderDefinition>>),
+    Oauth(Box<BrowserDefinition<OAuthProviderDefinition>>),
 }
 
-/// Dynamic definition fields follow the server's JSON Schema. The provider kind
-/// and write-only credential action remain typed. Full configuration, endpoint
-/// policy, admission and membership validation belongs to candidate creation and
-/// real server-owned verification; construction does not activate a provider.
+#[derive(Serialize)]
+struct BrowserDefinition<T> {
+    #[serde(flatten)]
+    definition: T,
+    credential: ProviderCredentialInput,
+}
+
+/// A protocol-specific definition and its explicit write-only credential action.
 pub struct ProviderConfigurationInput(ConfigurationInput);
 
 enum LdapPasswordInput {
@@ -135,6 +133,10 @@ fn endpoint(value: Option<&Value>, schemes: &[&str]) -> Result<(), ApiError> {
     let value = value
         .and_then(Value::as_str)
         .ok_or(ApiError::InvalidSecurityConfiguration)?;
+    validate_endpoint(value, schemes)
+}
+
+pub(super) fn validate_endpoint(value: &str, schemes: &[&str]) -> Result<(), ApiError> {
     let uri = url::Url::parse(value).map_err(|_| ApiError::InvalidSecurityConfiguration)?;
     if value.len() > 2048
         || value.chars().any(|c| c.is_control() || c.is_whitespace())
@@ -183,29 +185,44 @@ impl ProviderConfigurationInput {
         Ok(self)
     }
 
-    pub fn oidc(definition: Value, credential: ProviderCredentialInput) -> Result<Self, ApiError> {
-        let fields = fields(definition)?;
-        https_endpoint(fields.get("issuer"))?;
-        Ok(Self(ConfigurationInput::Oidc { fields, credential }))
+    pub fn oidc(
+        definition: impl TryInto<OidcProviderDefinition>,
+        credential: ProviderCredentialInput,
+    ) -> Result<Self, ApiError> {
+        let definition = definition
+            .try_into()
+            .map_err(|_| ApiError::InvalidSecurityConfiguration)?;
+        if !(1..=5).contains(&definition.signing_algorithms.len()) {
+            return Err(ApiError::InvalidSecurityConfiguration);
+        }
+        Ok(Self(ConfigurationInput::Oidc(Box::new(
+            BrowserDefinition {
+                definition,
+                credential,
+            },
+        ))))
     }
 
-    pub fn oauth(definition: Value, credential: ProviderCredentialInput) -> Result<Self, ApiError> {
-        let fields = fields(definition)?;
-        for key in [
-            "authorization_endpoint",
-            "token_endpoint",
-            "profile_endpoint",
-        ] {
-            https_endpoint(fields.get(key))?;
-        }
-        Ok(Self(ConfigurationInput::Oauth { fields, credential }))
+    pub fn oauth(
+        definition: impl TryInto<OAuthProviderDefinition>,
+        credential: ProviderCredentialInput,
+    ) -> Result<Self, ApiError> {
+        let definition = definition
+            .try_into()
+            .map_err(|_| ApiError::InvalidSecurityConfiguration)?;
+        Ok(Self(ConfigurationInput::Oauth(Box::new(
+            BrowserDefinition {
+                definition,
+                credential,
+            },
+        ))))
     }
 
     fn kind(&self) -> AuthenticationProviderKind {
         match self.0 {
             ConfigurationInput::Ldap { .. } => AuthenticationProviderKind::Ldap,
-            ConfigurationInput::Oidc { .. } => AuthenticationProviderKind::Oidc,
-            ConfigurationInput::Oauth { .. } => AuthenticationProviderKind::Oauth,
+            ConfigurationInput::Oidc(_) => AuthenticationProviderKind::Oidc,
+            ConfigurationInput::Oauth(_) => AuthenticationProviderKind::Oauth,
         }
     }
 }
@@ -221,16 +238,16 @@ impl fmt::Debug for ProviderConfigurationInput {
 
 impl Serialize for ProviderConfigurationInput {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let (fields, password, credential) = match &self.0 {
-            ConfigurationInput::Ldap { fields, password } => (fields, Some(password), None),
-            ConfigurationInput::Oidc { fields, credential }
-            | ConfigurationInput::Oauth { fields, credential } => (fields, None, Some(credential)),
+        let (fields, password) = match &self.0 {
+            ConfigurationInput::Ldap { fields, password } => (fields, password),
+            ConfigurationInput::Oidc(provider) => return provider.serialize(serializer),
+            ConfigurationInput::Oauth(provider) => return provider.serialize(serializer),
         };
         let mut map = serializer.serialize_map(None)?;
         for (key, value) in fields {
             map.serialize_entry(key, value)?;
         }
-        if let Some(LdapPasswordInput::Replace(password)) = password {
+        if let LdapPasswordInput::Replace(password) = password {
             #[derive(Serialize)]
             #[serde(transparent)]
             struct Password<'a>(
@@ -238,11 +255,8 @@ impl Serialize for ProviderConfigurationInput {
             );
             map.serialize_entry("bind_password", &Password(password))?;
         }
-        if matches!(password, Some(LdapPasswordInput::Clear)) {
+        if matches!(password, LdapPasswordInput::Clear) {
             map.serialize_entry("bind_password", &Value::Null)?;
-        }
-        if let Some(credential) = credential {
-            map.serialize_entry("credential", credential)?;
         }
         map.end()
     }
@@ -327,11 +341,19 @@ fn provider_name(name: String) -> Result<String, ApiError> {
 }
 
 #[derive(Debug, Serialize)]
+#[serde(transparent)]
+struct AdministratorPassword(
+    #[serde(serialize_with = "super::auth::serialize_secret")] SecretString,
+);
+
+#[derive(Debug, Serialize)]
 #[serde(tag = "group", rename_all = "snake_case")]
 enum CandidateRequest {
     Authentication {
         expected_revision: ResourceRevision,
         providers: Vec<AuthenticationProviderUpdate>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        admin_password: Option<AdministratorPassword>,
         release_ownership: bool,
     },
     Authorization {
@@ -356,9 +378,24 @@ impl SecurityCandidateRequest {
         Self(CandidateRequest::Authentication {
             expected_revision,
             providers,
+            admin_password: None,
             release_ownership: false,
         })
     }
+    /// Supply the acting local administrator's current password when explicitly
+    /// assigning a deployment secret reference to an authentication provider.
+    pub fn with_admin_password(mut self, password: impl Into<String>) -> Result<Self, ApiError> {
+        let CandidateRequest::Authentication { admin_password, .. } = &mut self.0 else {
+            return Err(ApiError::InvalidSecurityConfiguration);
+        };
+        let password = password.into();
+        if password.is_empty() {
+            return Err(ApiError::InvalidSecurityConfiguration);
+        }
+        *admin_password = Some(AdministratorPassword(password.into()));
+        Ok(self)
+    }
+
     pub fn local_authorization(expected_revision: ResourceRevision) -> Self {
         Self(CandidateRequest::Authorization {
             expected_revision,
@@ -428,7 +465,7 @@ impl RuntimeAuthorizationConnection {
         let url = url.into();
         https_endpoint(Some(&Value::String(url.clone())))?;
         let trust_profile_id = trust_profile_id.into();
-        if !["system", "deployment"].contains(&trust_profile_id.as_str()) {
+        if !["system", "deployment", "deployment_only"].contains(&trust_profile_id.as_str()) {
             return Err(ApiError::InvalidSecurityConfiguration);
         }
         Ok(Self {
@@ -439,7 +476,7 @@ impl RuntimeAuthorizationConnection {
         })
     }
     pub fn timeouts(mut self, connect_ms: u64, request_ms: u64) -> Result<Self, ApiError> {
-        if connect_ms == 0 || request_ms < connect_ms || request_ms > 30_000 {
+        if connect_ms == 0 || request_ms < connect_ms || request_ms > 60_000 {
             return Err(ApiError::InvalidSecurityConfiguration);
         }
         self.connect_timeout_ms = connect_ms;

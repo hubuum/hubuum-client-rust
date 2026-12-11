@@ -1,5 +1,11 @@
 use e2e_client::harness::{AsyncE2EHarness, E2EHarness};
-use hubuum_client::RuntimeSettingsPatch;
+use hubuum_client::{
+    RuntimeSettingsPatch,
+    openapi::{
+        Presence,
+        models::{QueryObservationSettingsRequest, RuntimeSettingsGroup},
+    },
+};
 use serde_json::json;
 
 macro_rules! observation_workflow {
@@ -15,7 +21,20 @@ macro_rules! observation_workflow {
         assert!(group.schema["properties"]["enabled"]["description"]
             .as_str()
             .is_some_and(|help| !help.is_empty()));
+        let snapshot = $send!($client.runtime_settings()).unwrap();
+        let enabled_at_start = snapshot.query_observations.effective.enabled;
         let initial = $send!($client.runtime_settings_group(&group.key)).unwrap();
+        let replacement = QueryObservationSettingsRequest {
+            expected_revision: initial.revision.unwrap(),
+            enabled: enabled_at_start,
+            max_patterns: Presence::Missing,
+            max_patterns_per_class: Presence::Missing,
+            max_predicates_per_query: Presence::Missing,
+            retention_seconds: Presence::Missing,
+            sample_every: Presence::Missing,
+        };
+        let replaced = $send!($client.replace_query_observation_settings(replacement)).unwrap();
+        assert_eq!(replaced.settings.query_observations.effective.enabled, enabled_at_start);
         for enabled in [false, true] {
             let before = $send!($client.runtime_settings_group(&group.key)).unwrap();
             let patch = RuntimeSettingsPatch::new(
@@ -42,6 +61,10 @@ macro_rules! observation_workflow {
         } else {
             $send!($client.release_runtime_settings(&group.key, revision)).unwrap();
         }
+        let history = $send!($client.runtime_settings_history(
+            RuntimeSettingsGroup::QueryObservations, Some(1.try_into().unwrap()), None,
+        )).unwrap();
+        assert_eq!(history.changes.len(), 1);
         let restored = $send!($client.runtime_settings_group(&group.key)).unwrap();
         assert_eq!(restored.source, initial.source);
         assert_eq!(restored.effective, initial.effective);

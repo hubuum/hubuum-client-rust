@@ -9,10 +9,11 @@ use std::{
 };
 
 use hubuum_client::{
-    AuthenticationInteractionRequest, AuthenticationInteractionState, AuthenticationNext,
-    AuthenticationProviderId, AuthenticationProviderKind, AuthenticationProviderUpdate, BaseUrl,
-    Client, CredentialOperation, Credentials, NewTokenRequest, ProviderConfigurationInput,
-    ProviderCredentialInput, SecurityCandidateRequest, SessionClientId, blocking,
+    AuthenticationBrowserOrigin, AuthenticationInteractionRequest, AuthenticationInteractionState,
+    AuthenticationNext, AuthenticationProviderId, AuthenticationProviderKind,
+    AuthenticationProviderUpdate, BaseUrl, Client, CredentialOperation, Credentials,
+    NewTokenRequest, OAuthProviderDefinition, OidcProviderDefinition, ProviderCredentialInput,
+    SecurityCandidateRequest, SessionClientId, Token, blocking,
 };
 use serde_json::{Value, json};
 
@@ -20,6 +21,16 @@ fn emit(event: Value) -> Result<(), Box<dyn Error>> {
     println!("{event}");
     io::stdout().flush()?;
     Ok(())
+}
+
+fn delegated_token() -> Result<Token, Box<dyn Error>> {
+    emit(json!({"event":"delegated_token"}))?;
+    let mut token = String::new();
+    io::stdin().read_line(&mut token)?;
+    if token.trim().is_empty() {
+        return Err("Missing delegated fixture credential".into());
+    }
+    Ok(Token::new(token.trim()))
 }
 
 fn proceed() -> Result<(), Box<dyn Error>> {
@@ -60,19 +71,26 @@ macro_rules! run {
         passed("local administrator session is available before external setup")?;
         let state=$finish!(local.effective_authentication_settings())?;
         let definition=$config["definition"].clone();
-        let secret=ProviderCredentialInput::replace($config["client_secret"].as_str().ok_or("Missing client secret")?)?;
+        let use_reference = $config["use_reference"] == true;
+        let secret = if use_reference {
+            ProviderCredentialInput::reference("sdk_client")?
+        } else {
+            ProviderCredentialInput::replace($config["client_secret"].as_str().ok_or("Missing client secret")?)?
+        };
         let provider=match $config["kind"].as_str() {
-            Some("oidc") => ProviderConfigurationInput::oidc(definition,secret)?,
-            Some("oauth") => ProviderConfigurationInput::oauth(definition,secret)?,
+            Some("oidc") => serde_json::from_value::<OidcProviderDefinition>(definition)?.with_credential(secret)?,
+            Some("oauth") => serde_json::from_value::<OAuthProviderDefinition>(definition)?.with_credential(secret)?,
             _ => return Err("Unsupported fixture kind".into()),
         };
         let mut update=AuthenticationProviderUpdate::runtime("sdk-consumer",provider)?;
         if let Some(existing)=state.providers().iter().find(|p|p.name=="sdk-consumer").and_then(|p|p.provider_id.clone()) {
             update=update.existing(existing)?;
         }
-        let report=$finish!(local.create_security_candidate(SecurityCandidateRequest::authentication(
-            state.expected_revision(),vec![update],
-        )))?;
+        let mut request=SecurityCandidateRequest::authentication(state.expected_revision(),vec![update]);
+        if use_reference {
+            request=request.with_admin_password(password)?;
+        }
+        let report=$finish!(local.create_security_candidate(request))?;
         let provider_id=report.providers.first().ok_or("Candidate has no provider")?.provider_id.clone();
         emit(json!({"event":"provider","id":provider_id.as_str()}))?;
         proceed()?;
@@ -88,7 +106,9 @@ macro_rules! run {
         let approved=$finish!(local.credential_approvals().approve(password,operation))?;
         let activated=$finish!(approved.send())?;
         if !activated.changed { return Err("Candidate did not activate".into()); }
-        passed("runtime encrypted configuration, non-login preview and exact fresh-approved activation")?;
+        passed(if use_reference { "deployment secret reference verified and activated" } else {
+            "runtime encrypted configuration, non-login preview and exact fresh-approved activation"
+        })?;
         let methods=$finish!($client.authentication_methods())?;
         let method=methods.methods.iter().find(|m|m.provider_id==provider_id).ok_or("Activated provider absent")?;
         let is_oauth=method.kind==AuthenticationProviderKind::Oauth;
@@ -104,6 +124,14 @@ macro_rules! run {
             if stable_principal.is_some_and(|id|id!=identity.principal.principal_id) { return Err("Provider identity changed".into()); }
             stable_principal=Some(identity.principal.principal_id);
             if attempt==0 {
+                if $config["definition"].get("delegated_bearer").is_some() {
+                    let delegated = $client.authenticate(delegated_token()?);
+                    $finish!(delegated.collections().list())?;
+                    if !$finish!(delegated.me()).is_err_and(|error| error.is_status(reqwest::StatusCode::FORBIDDEN)) {
+                        return Err("Expected IAM to reject delegated access".into());
+                    }
+                    passed("webapp Keycloak bearer reads the catalog and is refused on IAM")?;
+                }
                 let before=session.session_info().ok_or("Missing session metadata")?;
                 let token=session.token()?;
                 let expires:SystemTime=before.access_expires_at().0.into();
@@ -159,6 +187,11 @@ fn execute() -> Result<(), Box<dyn Error>> {
     let config: Value =
         serde_json::from_slice(&fs::read(args.next().ok_or("Missing fixture file")?)?)?;
     let base = BaseUrl::new(config["origin"].as_str().ok_or("Missing public origin")?)?;
+    let browser_origin = AuthenticationBrowserOrigin::new(
+        config["browser_origin"]
+            .as_str()
+            .ok_or("Missing browser origin")?,
+    )?;
     let ca = reqwest::Certificate::from_pem(&fs::read(
         config["ca_file"].as_str().ok_or("Missing CA")?,
     )?)?;
@@ -180,6 +213,7 @@ fn execute() -> Result<(), Box<dyn Error>> {
                 .timeout(Duration::from_secs(30))
                 .build()?;
             let client = blocking::Client::builder(base)
+                .authentication_browser_origin(browser_origin)
                 .with_http_client(http)
                 .build()?;
             run!(client, config, finish, sleep)
@@ -203,7 +237,10 @@ fn execute() -> Result<(), Box<dyn Error>> {
                     .redirect(reqwest::redirect::Policy::none())
                     .timeout(Duration::from_secs(30))
                     .build()?;
-                let client = Client::builder(base).with_http_client(http).build()?;
+                let client = Client::builder(base)
+                    .authentication_browser_origin(browser_origin)
+                    .with_http_client(http)
+                    .build()?;
                 run!(client, config, finish, sleep)
             }),
         _ => Err("Unknown client mode".into()),

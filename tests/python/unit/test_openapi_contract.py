@@ -48,6 +48,17 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(json.loads(output.read_text())["operation_count"], 1)
         self.assertEqual((ROOT / "openapi" / "operations.json").read_bytes(), baseline)
 
+    def test_selected_paths_include_types_referenced_only_by_parameters(self):
+        source = source_spec()
+        source["components"]["schemas"]["Group"] = {"type": "string", "enum": ["authentication"]}
+        source["paths"]["/auth"]["get"]["parameters"] = [
+            {"name": "group", "in": "query", "required": True,
+             "schema": {"$ref": "#/components/schemas/Group"}}
+        ]
+        selected = contract.select_paths(contract.normalize(source), ["/auth"])
+        self.assertIn("Group", selected["schemas"])
+        self.assertTrue(selected["operations"][0]["parameter_schemas"][0]["required"])
+
     def test_cli_validation_rejects_unknown_schema_references(self):
         snapshot = contract.normalize(source_spec())
         snapshot["operations"][0]["response_schema_refs"].append("Missing")

@@ -3,9 +3,9 @@ use std::time::Duration;
 
 use chrono::Utc;
 use hubuum_client::{
-    ApiError, AuthenticationInteractionRequest, AuthenticationProviderId, BaseUrl, Client,
-    MockTransport, RetryPolicy, SessionClientId, SessionStore, SessionStoreGuard, StoredSession,
-    TransportResponse, blocking,
+    ApiError, AuthenticationBrowserOrigin, AuthenticationInteractionRequest,
+    AuthenticationProviderId, BaseUrl, Client, MockTransport, RetryPolicy, SessionClientId,
+    SessionStore, SessionStoreGuard, StoredSession, TransportResponse, blocking,
 };
 use reqwest::{StatusCode, header::HeaderValue};
 use serde_json::{Value, json};
@@ -65,7 +65,8 @@ macro_rules! scenario {
         }
         let mut begin = begun();
         match $case {
-            "browser_password" => begin["next"] = json!({"kind":"browser", "verification_uri":"https://example.invalid/verify", "user_code":"public-code"}),
+            "split_browser" => begin["next"] = json!({"kind":"browser", "verification_uri":"https://public.invalid/verify", "user_code":"public-code"}),
+            "pinned_reject_api" | "browser_password" => begin["next"] = json!({"kind":"browser", "verification_uri":"https://example.invalid/verify", "user_code":"public-code"}),
             "expired" => begin["expires_at"] = json!(Utc::now() - chrono::Duration::seconds(1)),
             "foreign_browser" => begin["next"] = json!({"kind":"browser", "verification_uri":"https://foreign.invalid/verify", "user_code":"public-code"}),
             "invalid_proof" => begin["redemption_secret"] = json!("not-a-capability"),
@@ -76,7 +77,7 @@ macro_rules! scenario {
         let result = $finish!($client.begin_login_interaction(AuthenticationInteractionRequest::new(
             SessionClientId::new("sdk-fixture").unwrap(), AuthenticationProviderId::local(),
         )));
-        if ["expired", "foreign_browser", "invalid_proof", "unsupported_version"].contains(&$case) {
+        if ["expired", "pinned_reject_api", "foreign_browser", "invalid_proof", "unsupported_version"].contains(&$case) {
             assert!(result.is_err());
             assert_eq!($transport.requests().len(), 1);
         } else {
@@ -169,7 +170,7 @@ macro_rules! scenario {
                         assert!(!format!("{client:?}").contains("refresh-value"));
                     }
                 }
-                "cancel" => {
+                "cancel" | "split_browser" => {
                     $transport.push_response(TransportResponse::empty(StatusCode::NO_CONTENT));
                     $finish!(flow.cancel()).unwrap();
                     assert!($transport.requests().last().unwrap().url.path().ends_with("/cancel"));
@@ -198,6 +199,8 @@ macro_rules! scenario {
 #[case("discovery_503")]
 #[case("expired")]
 #[case("foreign_browser")]
+#[case("split_browser")]
+#[case("pinned_reject_api")]
 #[case("invalid_proof")]
 #[case("unsupported_version")]
 #[case("early_poll")]
@@ -224,11 +227,18 @@ fn blocking_interaction_protocol(#[case] case: &str) {
         };
     }
     let transport = MockTransport::default();
-    let client = blocking::Client::builder(BaseUrl::new("https://example.invalid").unwrap())
+    let builder = blocking::Client::builder(BaseUrl::new("https://example.invalid").unwrap())
         .with_transport(Arc::new(transport.clone()))
-        .retry_policy(RetryPolicy::default())
-        .build()
-        .unwrap();
+        .retry_policy(RetryPolicy::default());
+    let client = if matches!(case, "split_browser" | "pinned_reject_api") {
+        builder.authentication_browser_origin(
+            AuthenticationBrowserOrigin::new("https://public.invalid").unwrap(),
+        )
+    } else {
+        builder
+    }
+    .build()
+    .unwrap();
     scenario!(client, transport, finish, pause, case);
 }
 
@@ -238,6 +248,8 @@ fn blocking_interaction_protocol(#[case] case: &str) {
 #[case("discovery_503")]
 #[case("expired")]
 #[case("foreign_browser")]
+#[case("split_browser")]
+#[case("pinned_reject_api")]
 #[case("invalid_proof")]
 #[case("unsupported_version")]
 #[case("early_poll")]
@@ -265,11 +277,18 @@ async fn async_interaction_protocol(#[case] case: &str) {
         };
     }
     let transport = MockTransport::default();
-    let client = Client::builder(BaseUrl::new("https://example.invalid").unwrap())
+    let builder = Client::builder(BaseUrl::new("https://example.invalid").unwrap())
         .with_transport(Arc::new(transport.clone()))
-        .retry_policy(RetryPolicy::default())
-        .build()
-        .unwrap();
+        .retry_policy(RetryPolicy::default());
+    let client = if matches!(case, "split_browser" | "pinned_reject_api") {
+        builder.authentication_browser_origin(
+            AuthenticationBrowserOrigin::new("https://public.invalid").unwrap(),
+        )
+    } else {
+        builder
+    }
+    .build()
+    .unwrap();
     scenario!(client, transport, finish, pause, case);
 }
 
@@ -321,4 +340,16 @@ async fn async_interaction_http_boundary(#[case] timeout: bool) {
         };
     }
     http_boundary!(hubuum_client, finish, timeout);
+}
+
+#[rstest::rstest]
+#[case("https://login.example", true)]
+#[case("http://127.0.0.1:8010", true)]
+#[case("http://[::1]:8010", true)]
+#[case("http://login.example", false)]
+#[case("https://login.example/verify", false)]
+#[case("https://login.example?state=x", false)]
+#[case("https://user@login.example", false)]
+fn configured_browser_origin(#[case] origin: &str, #[case] valid: bool) {
+    assert_eq!(AuthenticationBrowserOrigin::new(origin).is_ok(), valid);
 }

@@ -14,10 +14,10 @@ use crate::client::interactions::{InteractionAccess, InteractionBinding, Interac
 use crate::client::sessions;
 use crate::endpoints::authentication::{self, InteractionAction};
 use crate::{
-    ApiError, AuthenticationInteractionId, AuthenticationInteractionRequest,
-    AuthenticationInteractionStatus, AuthenticationMethods, AuthenticationNext,
-    AuthenticationProviderId, CredentialOperation, HubuumDateTime, SecurityCandidateId,
-    SecurityCandidateVerification, TransportResponse,
+    ApiError, AuthenticationBrowserOrigin, AuthenticationInteractionId,
+    AuthenticationInteractionRequest, AuthenticationInteractionStatus, AuthenticationMethods,
+    AuthenticationNext, AuthenticationProviderId, CredentialOperation, HubuumDateTime,
+    SecurityCandidateId, SecurityCandidateVerification, TransportResponse,
 };
 
 /// Completion of this interaction yields a normal rotating Hubuum session.
@@ -115,25 +115,7 @@ impl<S> Client<S> {
         } else {
             shared::build_unauthenticated_json_request_plan(&method, url.as_str(), body, headers)?
         };
-        if let Some(transport) = self.transport() {
-            return transport.execute(plan);
-        }
-        let response = plan
-            .into_blocking_request(self.http_client())
-            .timeout(self.options().authentication_request_timeout)
-            .send()?;
-        let status = response.status();
-        let headers = response.headers().clone();
-        let body = if status.is_success() {
-            shared::read_blocking_body(response, self.options().max_response_body_bytes)?
-        } else {
-            shared::read_blocking_body_preview(response, self.options().max_error_body_bytes)
-        };
-        Ok(TransportResponse {
-            status,
-            headers,
-            body: body.into_bytes(),
-        })
+        self.execute_single_plan(plan, Some(self.options().authentication_request_timeout))
     }
 
     pub(super) fn authentication_body(
@@ -190,7 +172,13 @@ impl Client<Unauthenticated> {
         let body = self.authentication_body(&Method::POST, authentication::BEGIN, response)?;
         let binding = InteractionBinding::decode(
             body.as_bytes(),
-            self.base_url(),
+            self.options()
+                .authentication_browser_origin
+                .as_ref()
+                .map_or(
+                    self.base_url().as_url(),
+                    AuthenticationBrowserOrigin::as_url,
+                ),
             request.client_id().clone(),
         )?;
         Ok(AuthenticationInteraction {

@@ -8,9 +8,14 @@ qualification pending. The published client 0.21.0 targeted server v0.0.22;
 these new methods do not establish support in that older image or authorize
 stable publication.
 
+For low-level hosted browser operations, point an unauthenticated client at the
+public browser URL. Form submissions send that URL's origin. Forward each
+`Set-Cookie` response header separately. A web application that submits a form
+on a browser's behalf must validate its incoming request origin and CSRF token.
+
 Hubuum owns OAuth/OIDC exchange, PKCE, callbacks, identity and authorization.
 Applications use one protocol for local, LDAP, OIDC and OAuth. Interaction handles
-keep redemption secrets private; upstream tokens never enter the SDK.
+keep redemption secrets private. Hubuum handles the upstream tokens for interactive login.
 
 ## Login and persistence
 
@@ -44,6 +49,30 @@ SDK-built HTTP clients disable redirects. Supplied HTTP clients must use
 the planned origin and sensitive-header handling. The SDK never follows browser
 verification links. Handle, input and request-plan diagnostics are redacted.
 
+### Separate browser and API origins
+
+When an application calls an internal API address, configure the public origin
+that Hubuum advertises in its browser verification links. Both client builders
+accept the same setting. The default is the API origin.
+
+```rust
+let browser = AuthenticationBrowserOrigin::new("https://login.example.org")?;
+let client = Client::builder(BaseUrl::new("https://hubuum.internal")?)
+    .authentication_browser_origin(browser)
+    .build()?;
+```
+
+The application can display links from the configured origin. Polling, completion
+and other requests carrying credentials go to the configured API address.
+
+### Delegated catalog access
+
+For an OIDC provider with delegated bearer access enabled, pass the registered
+application's access token to `client.authenticate(Token::new(access_token))`.
+Use the resulting client for catalog operations such as `collections().list()`.
+The application renews that token with its identity provider. IAM operations and
+Hubuum session renewal require a Hubuum credential.
+
 ## Fresh approvals
 
 Pass an exact typed `CredentialOperation` to
@@ -59,6 +88,17 @@ approval handles follow the same rule rather than refreshing onto another bearer
 GitHub OAuth cannot supply fresh evidence. Never substitute a weaker proof or
 another identity.
 
+## Hosted browser HTTP operations
+
+Interactive applications normally open the verification URL in the user's
+browser. A program acting as that browser can send the generated
+`openapi::operations` requests with an unauthenticated client configured for
+the public browser origin. Supply the browser's session cookie and CSRF value
+when the operation calls for them. The SDK returns the HTML or redirect
+location and the individual `Set-Cookie` headers. The caller owns navigation
+and cookie storage. Custom HTTP transports must disable automatic redirects
+and avoid ambient credentials.
+
 ## Runtime administration
 
 Local accounts stay on IAM and local password authentication stays available.
@@ -69,9 +109,13 @@ For external providers:
    deployment locks, revision and this replica's application status. A commit is
    not a cluster acknowledgement.
 2. Build the complete desired provider selection with
-   `AuthenticationProviderUpdate` and `ProviderConfigurationInput`. Dynamic
-   definition fields follow the server schema; full provider/admission/membership
-   validation stays on Hubuum. Do not copy redacted status objects into writes.
+   `AuthenticationProviderUpdate` and `ProviderConfigurationInput`. For OIDC or
+   OAuth, pass an `OidcProviderDefinition` or `OAuthProviderDefinition` and the
+   credential action to `ProviderConfigurationInput::oidc` or `oauth`. These
+   definitions have typed admission and membership policies. OIDC also supports
+   signing algorithms and delegated bearer audiences and clients. The issuer
+   retains its original spelling, including an explicit port. LDAP configuration
+   follows the server's open object schema. Hubuum verifies the proposed provider.
 3. Submit `SecurityCandidateRequest::authentication(revision, providers)` with
    `create_security_candidate()`. This creates non-live verification state once.
 4. Use `verify_ldap_security_candidate()` for LDAP or
@@ -88,7 +132,12 @@ Use `ProviderCredentialInput::replace(secret)` for encrypted runtime OIDC/OAuth
 credentials; `keep()`, `clear()` and deployment-managed `reference()` are explicit
 alternatives. LDAP bind passwords are separate write-only inputs: omission keeps
 an encrypted password; `clear_ldap_bind_password()` explicitly sends null.
-Supply a managed `bind_password_ref` explicitly when selecting that alternative.
+When assigning an LDAP bind password reference or an OIDC/OAuth client secret
+reference, call `with_admin_password(password)?` on the authentication candidate
+before submission. Supply the acting local administrator's current password.
+Candidate diagnostics redact the password. Runtime Treetop connections accept
+`deployment_only` trust when the deployment provides the trust material.
+Connect and request timeouts can reach 60,000 ms within deployment limits.
 Replacement needs no per-provider environment alias. Root encryption keys, trust/egress policy,
 browser origin/return registrations and locks retain their bootstrap roles.
 

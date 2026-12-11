@@ -12,7 +12,7 @@ mod interactions;
 mod sessions;
 #[cfg(any(feature = "async", feature = "blocking"))]
 pub use sessions::{SessionStore, SessionStoreGuard, StoredSession};
-mod shared;
+pub(crate) mod shared;
 pub(crate) use shared::EndpointRequest;
 #[cfg(feature = "blocking")]
 pub mod sync;
@@ -197,6 +197,12 @@ mod parity_contract {
             let _ = $module::Client::<Unauthenticated>::base_url;
             let _ = $module::Client::<Unauthenticated>::http_client;
             let _ = $module::Client::<Unauthenticated>::auth_providers;
+            let _ = $module::Client::<Unauthenticated>::openapi::<
+                crate::openapi::operations::GetApiV1AuthMethods,
+            >;
+            let _ = $module::Client::<Authenticated>::openapi::<
+                crate::openapi::operations::GetApiV1AdminRuntimeSettings,
+            >;
             let _ = $module::Client::<Unauthenticated>::authentication_methods;
             let _ = $module::Client::<Unauthenticated>::begin_login_interaction;
             let _ = $module::Client::<Authenticated>::begin_provider_verification_interaction;
@@ -369,6 +375,10 @@ mod parity_contract {
             let _ = $module::Client::<Authenticated>::meta_db_full;
             let _ = $module::Client::<Authenticated>::meta_tasks;
             let _ = $module::Client::<Authenticated>::admin_config;
+            let _ = $module::Client::<Authenticated>::runtime_settings;
+            let _ = $module::Client::<Authenticated>::runtime_settings_history;
+            let _ = $module::Client::<Authenticated>::replace_pagination_settings;
+            let _ = $module::Client::<Authenticated>::replace_query_observation_settings;
             let _ = $module::Client::<Authenticated>::runtime_settings_schema;
             let _ = $module::Client::<Authenticated>::runtime_settings_group;
             let _ = $module::Client::<Authenticated>::patch_runtime_settings;

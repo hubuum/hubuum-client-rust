@@ -1,5 +1,8 @@
 use super::*;
 use crate::client::shared::EndpointRequest;
+use crate::openapi::{BearerOperation, OpenApiResponse, OpenApiResult, Operation, PublicOperation};
+use crate::{RequestPlan, TransportResponse};
+use std::time::Duration;
 
 pub(super) struct StreamingResponse {
     pub(super) headers: reqwest::header::HeaderMap,
@@ -422,5 +425,71 @@ impl RawRequest {
 
     pub async fn send_text(self) -> Result<String, ApiError> {
         Ok(self.execute().await?.body)
+    }
+}
+
+impl<S> Client<S> {
+    pub(super) async fn execute_single_plan(
+        &self,
+        plan: RequestPlan,
+        timeout: Option<Duration>,
+    ) -> Result<TransportResponse, ApiError> {
+        if let Some(transport) = self.transport() {
+            return transport.execute(plan).await;
+        }
+        let mut request = plan.into_async_request(self.http_client());
+        if let Some(timeout) = timeout {
+            request = request.timeout(timeout);
+        }
+        let response = request.send().await?;
+        let status = response.status();
+        let headers = response.headers().clone();
+        let body = if status.is_success() {
+            shared::read_async_body(response, self.options().max_response_body_bytes).await?
+        } else {
+            shared::read_async_body_preview(response, self.options().max_error_body_bytes).await
+        };
+        Ok(TransportResponse {
+            status,
+            headers,
+            body: body.into_bytes(),
+        })
+    }
+}
+impl<S> Client<S> {
+    async fn execute_openapi<O: Operation>(
+        &self,
+        operation: O,
+        bearer: Option<&str>,
+    ) -> Result<OpenApiResult<O::Output>, ApiError> {
+        let plan = operation
+            .request_parts()?
+            .prepare(self.base_url(), bearer)?;
+        let timeout = O::PATH
+            .starts_with("/api/v1/auth/")
+            .then_some(self.options().authentication_request_timeout);
+        let response = self.execute_single_plan(plan, timeout).await?;
+        OpenApiResponse::decode_operation::<O>(response, self.options().max_response_body_bytes)
+    }
+}
+
+impl Client<Unauthenticated> {
+    /// Send one public or capability-authorized request and decode its documented response.
+    pub async fn openapi<O: PublicOperation>(
+        &self,
+        operation: O,
+    ) -> Result<OpenApiResult<O::Output>, ApiError> {
+        self.execute_openapi(operation, None).await
+    }
+}
+
+impl Client<Authenticated> {
+    /// Send one bearer-authorized request and decode its documented response.
+    pub async fn openapi<O: BearerOperation>(
+        &self,
+        operation: O,
+    ) -> Result<OpenApiResult<O::Output>, ApiError> {
+        let token = self.ready_token().await?;
+        self.execute_openapi(operation, Some(token.as_str())).await
     }
 }

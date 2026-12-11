@@ -27,9 +27,9 @@ use crate::errors::ApiError;
 use crate::resources::{ApiResource, ClassId};
 use crate::types::HistoryPosition;
 use crate::types::{
-    BaseUrl, ComplianceStatus, CredentialApprovalResponse, CredentialOperation,
-    CredentialOperationPayload, EntityTag, ExportContentType, HubuumDateTime, IntoQueryTuples,
-    Revisioned, SchemaPageOptions, SchemaRevision, TaskId, TaskResponse,
+    AuthenticationBrowserOrigin, BaseUrl, ComplianceStatus, CredentialApprovalResponse,
+    CredentialOperation, CredentialOperationPayload, EntityTag, ExportContentType, HubuumDateTime,
+    IntoQueryTuples, Revisioned, SchemaPageOptions, SchemaRevision, TaskId, TaskResponse,
 };
 use crate::types::{FilterOperator, JsonPath, QueryUsageDeclarationId};
 use crate::{CredentialActivityPageOptions, PrincipalId, QueryFilter, TokenId};
@@ -43,6 +43,7 @@ pub const DEFAULT_MAX_ERROR_BODY_BYTES: usize = 64 * 1024;
 
 #[derive(Debug, Clone)]
 pub(crate) struct ClientOptions {
+    pub authentication_browser_origin: Option<AuthenticationBrowserOrigin>,
     pub authentication_request_timeout: std::time::Duration,
     pub max_response_body_bytes: usize,
     pub max_error_body_bytes: usize,
@@ -55,6 +56,7 @@ impl Default for ClientOptions {
     fn default() -> Self {
         Self {
             max_response_body_bytes: DEFAULT_MAX_RESPONSE_BODY_BYTES,
+            authentication_browser_origin: None,
             authentication_request_timeout: std::time::Duration::from_secs(30),
             max_error_body_bytes: DEFAULT_MAX_ERROR_BODY_BYTES,
             retry_policy: RetryPolicy::default(),

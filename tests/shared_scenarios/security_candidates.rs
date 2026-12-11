@@ -5,9 +5,9 @@ use hubuum_client::{
     ApiError, AuthenticationInteractionRequest, AuthenticationProviderId,
     AuthenticationProviderUpdate, BaseUrl, Client, CredentialOperation,
     LdapCandidateVerificationRequest, MockTransport, NewTokenRequest, ProviderConfigurationInput,
-    ProviderCredentialInput, ResourceRevision, RuntimeSettingsApplicationStatus,
-    SecurityCandidateId, SecurityCandidateReport, SecurityCandidateRequest, SessionClientId, Token,
-    TransportResponse, blocking,
+    ProviderCredentialInput, ResourceRevision, RuntimeAuthorizationConnection,
+    RuntimeSettingsApplicationStatus, SecurityCandidateId, SecurityCandidateReport,
+    SecurityCandidateRequest, SessionClientId, Token, TransportResponse, blocking,
 };
 use reqwest::StatusCode;
 use serde_json::{Value, json};
@@ -285,4 +285,37 @@ fn ldap_password_preservation_and_clearing_are_distinct(#[case] clear: bool) {
     } else {
         assert!(value.get("bind_password").is_none());
     }
+}
+
+#[test]
+fn admin_password_is_explicit_and_redacted_in_diagnostics() {
+    let revision = ResourceRevision::new(1).unwrap();
+    let candidate = SecurityCandidateRequest::authentication(revision, vec![]);
+    assert!(
+        serde_json::to_value(&candidate)
+            .unwrap()
+            .get("admin_password")
+            .is_none()
+    );
+    let secret = password();
+    let request = candidate.with_admin_password(secret.clone()).unwrap();
+    assert!(!format!("{request:?}").contains(&secret));
+    assert_eq!(
+        serde_json::to_value(request).unwrap()["admin_password"],
+        secret
+    );
+    assert!(
+        SecurityCandidateRequest::local_authorization(revision)
+            .with_admin_password(secret)
+            .is_err()
+    );
+}
+
+#[rstest::rstest]
+#[case(30_001, 60_000, true)]
+#[case(30_001, 60_001, false)]
+fn runtime_policy_timeout_ceiling(#[case] connect: u64, #[case] request: u64, #[case] valid: bool) {
+    let connection =
+        RuntimeAuthorizationConnection::new("https://policy.example", "deployment_only").unwrap();
+    assert_eq!(connection.timeouts(connect, request).is_ok(), valid);
 }

@@ -1,4 +1,9 @@
 use super::*;
+use crate::openapi::models::{
+    PaginationSettingsRequest, QueryObservationSettingsRequest, RuntimeSettingsGroup,
+    RuntimeSettingsHistoryResponse, RuntimeSettingsReport,
+};
+use crate::openapi::{BoundedInteger, models, operations};
 
 impl Client<Authenticated> {
     pub async fn meta_counts(&self) -> Result<CountsResponse, ApiError> {
@@ -170,6 +175,53 @@ use crate::{
 };
 
 impl Client<Authenticated> {
+    /// Read the complete snapshot, including ownership and the responding replica.
+    pub async fn runtime_settings(&self) -> Result<RuntimeSettingsReport, ApiError> {
+        Ok(self
+            .openapi(operations::GetApiV1AdminRuntimeSettings {})
+            .await?
+            .body)
+    }
+
+    /// Read one audit page, newest revision first. Limits are inclusive from 1 to 100.
+    pub async fn runtime_settings_history(
+        &self,
+        group: RuntimeSettingsGroup,
+        limit: Option<BoundedInteger<1, 100>>,
+        before_revision: Option<ResourceRevision>,
+    ) -> Result<RuntimeSettingsHistoryResponse, ApiError> {
+        Ok(self
+            .openapi(operations::GetApiV1AdminRuntimeSettingsHistoryByGroup {
+                group,
+                limit,
+                before_revision,
+            })
+            .await?
+            .body)
+    }
+
+    /// Replace pagination at the supplied revision and return the full typed snapshot.
+    pub async fn replace_pagination_settings(
+        &self,
+        body: PaginationSettingsRequest,
+    ) -> Result<models::RuntimeSettingsUpdateResponse, ApiError> {
+        Ok(self
+            .openapi(operations::PutApiV1AdminRuntimeSettingsPagination { body })
+            .await?
+            .body)
+    }
+
+    /// Replace query observation policy at the supplied revision.
+    pub async fn replace_query_observation_settings(
+        &self,
+        body: QueryObservationSettingsRequest,
+    ) -> Result<models::RuntimeSettingsUpdateResponse, ApiError> {
+        Ok(self
+            .openapi(operations::PutApiV1AdminRuntimeSettingsQueryObservations { body })
+            .await?
+            .body)
+    }
+
     /// Discover runtime groups and JSON Schema using discovery v1, required by the pinned server target.
     pub async fn runtime_settings_schema(&self) -> Result<RuntimeSettingsCatalogue, ApiError> {
         self.request_with_endpoint::<EmptyPostParams, RuntimeSettingsCatalogue>(

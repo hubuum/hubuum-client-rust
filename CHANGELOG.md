@@ -18,6 +18,14 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
 
 ### Added
 
+- Generated blocking and async bindings for all v0.0.25 OpenAPI operations,
+  with UUIDs, validated IDs, tagged alternatives and explicit nullability.
+  Hosted browser operations expose HTML, redirect locations and cookies.
+- Typed runtime-settings snapshots, audit history, pagination replacement and
+  query-observation replacement. OIDC and OAuth candidate constructors accept
+  typed provider definitions, including membership, admission and delegated
+  bearer configuration. Existing JSON inputs are checked during construction.
+
 - Project-only async/blocking external-authentication interactions, redacted
   proofs, bounded polling, cancellation, exact-family cleanup and ordinary
   rotating session/store adoption. Hubuum owns upstream protocol exchange.
@@ -36,6 +44,15 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
 
 ### Fixed
 
+- Include the generated OpenAPI modules in the published crate.
+- Hosted browser form submissions send the origin of the browser-facing client,
+  including non-default ports.
+
+- Authentication candidates accept a write-only administrator password for assigning
+  LDAP, OIDC and OAuth deployment secret references. Browser interactions support
+  a separately configured public browser origin for internal API clients.
+- Runtime Treetop candidates accept the deployment-only trust profile and
+  timeouts up to the server's 60,000 ms ceiling.
 - Fresh approvals keep their original bearer through the exact mutation instead
   of refreshing onto another credential. Obtain a new approval after replacement
   or expiry.

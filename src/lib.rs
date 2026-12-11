@@ -39,6 +39,7 @@
 //! ```
 pub mod client;
 pub mod errors;
+pub mod openapi;
 pub mod resources;
 pub mod types;
 
@@ -142,18 +143,23 @@ pub use types::{
     UserParams, ValidatedExportScope,
 };
 pub use types::{
-    AuthenticationInteractionId, AuthenticationInteractionRequest, AuthenticationInteractionState,
-    AuthenticationInteractionStatus, AuthenticationMethod, AuthenticationMethods,
-    AuthenticationNext, AuthenticationProviderId, AuthenticationProviderKind,
-    PasswordInteractionMode, SecurityCandidateId, SecurityVerificationReceipt,
+    AuthenticationBrowserOrigin, AuthenticationInteractionId, AuthenticationInteractionRequest,
+    AuthenticationInteractionState, AuthenticationInteractionStatus, AuthenticationMethod,
+    AuthenticationMethods, AuthenticationNext, AuthenticationProviderId,
+    AuthenticationProviderKind, PasswordInteractionMode, SecurityCandidateId,
+    SecurityVerificationReceipt,
 };
 pub use types::{
-    AuthenticationProviderUpdate, LdapCandidateVerificationRequest, ProviderConfigurationInput,
-    ProviderCredentialInput, RuntimeAuthorizationBackend, RuntimeAuthorizationConnection,
-    SecurityCandidateActivated, SecurityCandidateActivation, SecurityCandidateCheck,
-    SecurityCandidateGroupPreview, SecurityCandidateProvider, SecurityCandidateReport,
-    SecurityCandidateRequest, SecurityCandidateState, SecurityCandidateVerification,
-    SecurityCandidateVerificationPreview, SecurityConfigurationSource, SecuritySettingsGroup,
+    AuthenticationEndpoint, AuthenticationProviderUpdate, DelegatedBearerPolicy,
+    LdapCandidateVerificationRequest, MembershipClaimSource, MembershipKeyMode, OAuthProfile,
+    OAuthProviderDefinition, OAuthSubjectType, OidcProviderDefinition, OidcSigningAlgorithm,
+    ProviderAdmission, ProviderClientAuthentication, ProviderConfigurationInput,
+    ProviderCredentialInput, ProviderMembership, RuntimeAuthorizationBackend,
+    RuntimeAuthorizationConnection, SecurityCandidateActivated, SecurityCandidateActivation,
+    SecurityCandidateCheck, SecurityCandidateGroupPreview, SecurityCandidateProvider,
+    SecurityCandidateReport, SecurityCandidateRequest, SecurityCandidateState,
+    SecurityCandidateVerification, SecurityCandidateVerificationPreview,
+    SecurityConfigurationSource, SecuritySettingsGroup,
 };
 pub use types::{
     EffectiveAuthenticationSettings, RuntimeAuthenticationProviderState,
