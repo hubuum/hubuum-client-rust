@@ -47,10 +47,6 @@ Rust wire models:
 
 ## Intentional client limitations
 
-- Hosted browser pages, form submissions, and OAuth callback routes are
-  browser-facing flows, not typed SDK operations. Use the hosted verification
-  URI from an authentication interaction rather than sending them through
-  `raw()`. The SDK exposes the interaction and security-candidate APIs separately.
 - Database diagnostics can return 404 for storage backends that do not provide
   them, such as the experimental memory backend. `meta_db()` and `meta_db_full()`
   preserve that structured HTTP error. Required integration uses PostgreSQL.
@@ -188,8 +184,10 @@ edits, effective configuration, and restoration of deployment ownership in both
 client modes. A `404` means the capability is unavailable and must not trigger an
 unrevisioned fallback write.
 
-The complete snapshot and audit history and supported full-replacement PUT
-routes remain accessible through `raw()`. On v0.0.25, direct authentication
+Read the complete typed snapshot with `runtime_settings()` and page through
+audit records with `runtime_settings_history(group, limit, before_revision)`.
+`replace_pagination_settings()` and `replace_query_observation_settings()`
+return the committed revision and a typed snapshot. On v0.0.25, direct authentication
 preflight/reset and authorization replacement/reset return a conflict instead
 of applying changes. Use verified security candidates, including
 `release_ownership` for resets; generic PATCH cannot replace authentication

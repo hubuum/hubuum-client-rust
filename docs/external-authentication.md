@@ -83,6 +83,17 @@ approval handles follow the same rule rather than refreshing onto another bearer
 GitHub OAuth cannot supply fresh evidence. Never substitute a weaker proof or
 another identity.
 
+## Hosted browser HTTP operations
+
+Interactive applications normally open the verification URL in the user's
+browser. A program acting as that browser can send the generated
+`openapi::operations` requests with an unauthenticated client configured for
+the public browser origin. Supply the browser's session cookie and CSRF value
+when the operation calls for them. The SDK returns the HTML or redirect
+location and the individual `Set-Cookie` headers. The caller owns navigation
+and cookie storage. Custom HTTP transports must disable automatic redirects
+and avoid ambient credentials.
+
 ## Runtime administration
 
 Local accounts stay on IAM and local password authentication stays available.
@@ -93,9 +104,13 @@ For external providers:
    deployment locks, revision and this replica's application status. A commit is
    not a cluster acknowledgement.
 2. Build the complete desired provider selection with
-   `AuthenticationProviderUpdate` and `ProviderConfigurationInput`. Dynamic
-   definition fields follow the server schema; full provider/admission/membership
-   validation stays on Hubuum. Do not copy redacted status objects into writes.
+   `AuthenticationProviderUpdate` and `ProviderConfigurationInput`. For OIDC or
+   OAuth, pass an `OidcProviderDefinition` or `OAuthProviderDefinition` and the
+   credential action to `ProviderConfigurationInput::oidc` or `oauth`. These
+   definitions have typed admission and membership policies. OIDC also supports
+   signing algorithms and delegated bearer audiences and clients. The issuer
+   retains its original spelling, including an explicit port. LDAP configuration
+   follows the server's open object schema. Hubuum verifies the proposed provider.
 3. Submit `SecurityCandidateRequest::authentication(revision, providers)` with
    `create_security_candidate()`. This creates non-live verification state once.
 4. Use `verify_ldap_security_candidate()` for LDAP or

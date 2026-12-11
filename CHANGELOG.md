@@ -18,6 +18,14 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
 
 ### Added
 
+- Generated blocking and async bindings for all v0.0.25 OpenAPI operations,
+  with UUIDs, validated IDs, tagged alternatives and explicit nullability.
+  Hosted browser operations expose HTML, redirect locations and cookies.
+- Typed runtime-settings snapshots, audit history, pagination replacement and
+  query-observation replacement. OIDC and OAuth candidate constructors accept
+  typed provider definitions, including membership, admission and delegated
+  bearer configuration. Existing JSON inputs are checked during construction.
+
 - Project-only async/blocking external-authentication interactions, redacted
   proofs, bounded polling, cancellation, exact-family cleanup and ordinary
   rotating session/store adoption. Hubuum owns upstream protocol exchange.

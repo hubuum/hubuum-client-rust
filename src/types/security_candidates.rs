@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::{
-    AuthenticationProviderId, AuthenticationProviderKind, HubuumDateTime, ResourceRevision,
-    SecurityCandidateId, SecurityVerificationReceipt,
+    AuthenticationProviderId, AuthenticationProviderKind, HubuumDateTime, OAuthProviderDefinition,
+    OidcProviderDefinition, ResourceRevision, SecurityCandidateId, SecurityVerificationReceipt,
 };
 use crate::ApiError;
 
@@ -87,20 +87,18 @@ enum ConfigurationInput {
         fields: Map<String, Value>,
         password: LdapPasswordInput,
     },
-    Oidc {
-        fields: Map<String, Value>,
-        credential: ProviderCredentialInput,
-    },
-    Oauth {
-        fields: Map<String, Value>,
-        credential: ProviderCredentialInput,
-    },
+    Oidc(Box<BrowserDefinition<OidcProviderDefinition>>),
+    Oauth(Box<BrowserDefinition<OAuthProviderDefinition>>),
 }
 
-/// Dynamic definition fields follow the server's JSON Schema. The provider kind
-/// and write-only credential action remain typed. Full configuration, endpoint
-/// policy, admission and membership validation belongs to candidate creation and
-/// real server-owned verification; construction does not activate a provider.
+#[derive(Serialize)]
+struct BrowserDefinition<T> {
+    #[serde(flatten)]
+    definition: T,
+    credential: ProviderCredentialInput,
+}
+
+/// A protocol-specific definition and its explicit write-only credential action.
 pub struct ProviderConfigurationInput(ConfigurationInput);
 
 enum LdapPasswordInput {
@@ -135,6 +133,10 @@ fn endpoint(value: Option<&Value>, schemes: &[&str]) -> Result<(), ApiError> {
     let value = value
         .and_then(Value::as_str)
         .ok_or(ApiError::InvalidSecurityConfiguration)?;
+    validate_endpoint(value, schemes)
+}
+
+pub(super) fn validate_endpoint(value: &str, schemes: &[&str]) -> Result<(), ApiError> {
     let uri = url::Url::parse(value).map_err(|_| ApiError::InvalidSecurityConfiguration)?;
     if value.len() > 2048
         || value.chars().any(|c| c.is_control() || c.is_whitespace())
@@ -183,29 +185,44 @@ impl ProviderConfigurationInput {
         Ok(self)
     }
 
-    pub fn oidc(definition: Value, credential: ProviderCredentialInput) -> Result<Self, ApiError> {
-        let fields = fields(definition)?;
-        https_endpoint(fields.get("issuer"))?;
-        Ok(Self(ConfigurationInput::Oidc { fields, credential }))
+    pub fn oidc(
+        definition: impl TryInto<OidcProviderDefinition>,
+        credential: ProviderCredentialInput,
+    ) -> Result<Self, ApiError> {
+        let definition = definition
+            .try_into()
+            .map_err(|_| ApiError::InvalidSecurityConfiguration)?;
+        if !(1..=5).contains(&definition.signing_algorithms.len()) {
+            return Err(ApiError::InvalidSecurityConfiguration);
+        }
+        Ok(Self(ConfigurationInput::Oidc(Box::new(
+            BrowserDefinition {
+                definition,
+                credential,
+            },
+        ))))
     }
 
-    pub fn oauth(definition: Value, credential: ProviderCredentialInput) -> Result<Self, ApiError> {
-        let fields = fields(definition)?;
-        for key in [
-            "authorization_endpoint",
-            "token_endpoint",
-            "profile_endpoint",
-        ] {
-            https_endpoint(fields.get(key))?;
-        }
-        Ok(Self(ConfigurationInput::Oauth { fields, credential }))
+    pub fn oauth(
+        definition: impl TryInto<OAuthProviderDefinition>,
+        credential: ProviderCredentialInput,
+    ) -> Result<Self, ApiError> {
+        let definition = definition
+            .try_into()
+            .map_err(|_| ApiError::InvalidSecurityConfiguration)?;
+        Ok(Self(ConfigurationInput::Oauth(Box::new(
+            BrowserDefinition {
+                definition,
+                credential,
+            },
+        ))))
     }
 
     fn kind(&self) -> AuthenticationProviderKind {
         match self.0 {
             ConfigurationInput::Ldap { .. } => AuthenticationProviderKind::Ldap,
-            ConfigurationInput::Oidc { .. } => AuthenticationProviderKind::Oidc,
-            ConfigurationInput::Oauth { .. } => AuthenticationProviderKind::Oauth,
+            ConfigurationInput::Oidc(_) => AuthenticationProviderKind::Oidc,
+            ConfigurationInput::Oauth(_) => AuthenticationProviderKind::Oauth,
         }
     }
 }
@@ -221,16 +238,16 @@ impl fmt::Debug for ProviderConfigurationInput {
 
 impl Serialize for ProviderConfigurationInput {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let (fields, password, credential) = match &self.0 {
-            ConfigurationInput::Ldap { fields, password } => (fields, Some(password), None),
-            ConfigurationInput::Oidc { fields, credential }
-            | ConfigurationInput::Oauth { fields, credential } => (fields, None, Some(credential)),
+        let (fields, password) = match &self.0 {
+            ConfigurationInput::Ldap { fields, password } => (fields, password),
+            ConfigurationInput::Oidc(provider) => return provider.serialize(serializer),
+            ConfigurationInput::Oauth(provider) => return provider.serialize(serializer),
         };
         let mut map = serializer.serialize_map(None)?;
         for (key, value) in fields {
             map.serialize_entry(key, value)?;
         }
-        if let Some(LdapPasswordInput::Replace(password)) = password {
+        if let LdapPasswordInput::Replace(password) = password {
             #[derive(Serialize)]
             #[serde(transparent)]
             struct Password<'a>(
@@ -238,11 +255,8 @@ impl Serialize for ProviderConfigurationInput {
             );
             map.serialize_entry("bind_password", &Password(password))?;
         }
-        if matches!(password, Some(LdapPasswordInput::Clear)) {
+        if matches!(password, LdapPasswordInput::Clear) {
             map.serialize_entry("bind_password", &Value::Null)?;
-        }
-        if let Some(credential) = credential {
-            map.serialize_entry("credential", credential)?;
         }
         map.end()
     }

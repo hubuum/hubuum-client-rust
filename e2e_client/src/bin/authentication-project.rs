@@ -12,8 +12,8 @@ use hubuum_client::{
     AuthenticationBrowserOrigin, AuthenticationInteractionRequest, AuthenticationInteractionState,
     AuthenticationNext, AuthenticationProviderId, AuthenticationProviderKind,
     AuthenticationProviderUpdate, BaseUrl, Client, CredentialOperation, Credentials,
-    NewTokenRequest, ProviderConfigurationInput, ProviderCredentialInput, SecurityCandidateRequest,
-    SessionClientId, Token, blocking,
+    NewTokenRequest, OAuthProviderDefinition, OidcProviderDefinition, ProviderCredentialInput,
+    SecurityCandidateRequest, SessionClientId, Token, blocking,
 };
 use serde_json::{Value, json};
 
@@ -78,8 +78,8 @@ macro_rules! run {
             ProviderCredentialInput::replace($config["client_secret"].as_str().ok_or("Missing client secret")?)?
         };
         let provider=match $config["kind"].as_str() {
-            Some("oidc") => ProviderConfigurationInput::oidc(definition,secret)?,
-            Some("oauth") => ProviderConfigurationInput::oauth(definition,secret)?,
+            Some("oidc") => serde_json::from_value::<OidcProviderDefinition>(definition)?.with_credential(secret)?,
+            Some("oauth") => serde_json::from_value::<OAuthProviderDefinition>(definition)?.with_credential(secret)?,
             _ => return Err("Unsupported fixture kind".into()),
         };
         let mut update=AuthenticationProviderUpdate::runtime("sdk-consumer",provider)?;

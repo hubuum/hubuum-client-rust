@@ -40,6 +40,14 @@ the fallible `token()` snapshot, and upgrade the server and restore executor tog
 See [session migration](docs/client-setup.md#rotating-interactive-sessions),
 [typed API limitations](openapi/known-gaps.md), and [release notes](CHANGELOG.md).
 
+The `hubuum_client::openapi` module exposes all 291 operations and 485 named
+schemas in the pinned v0.0.25 document. Pass an `operations` request to
+`client.openapi(...)` in the blocking or async client. Its return type
+preserves the HTTP status, response headers, and decoded body. Typed models
+distinguish omission and explicit null. Use the existing streaming methods
+for incremental SSE or export consumption. The generated transport buffers
+one response within the configured size limit.
+
 ## Features
 
 - **Type-state authentication**: unauthenticated clients can only log in; authenticated clients expose the full API.

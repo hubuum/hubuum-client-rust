@@ -37,6 +37,7 @@ SCHEMA_KEYS = {
     "oneOf",
     "pattern",
     "properties",
+    "propertyNames",
     "readOnly",
     "required",
     "type",
@@ -138,6 +139,12 @@ def normalize(spec: dict) -> dict:
                     "path": path,
                     "operation_id": operation.get("operationId"),
                     "security": operation.get("security", spec.get("security", [])),
+                    "parameter_schemas": [
+                        {"in": p["in"], "name": p["name"], "required": p.get("required", False),
+                         "schema": normalize_schema(p["schema"])}
+                        for p in sorted(parameters, key=lambda p: (p["in"], p["name"]))
+                    ],
+                    "request_required": operation.get("requestBody", {}).get("required", False),
                     "parameters": sorted(
                         {
                             f"{parameter.get('in')}:{parameter.get('name')}"
@@ -194,6 +201,8 @@ def select_paths(snapshot: dict, prefixes: list[str]) -> dict:
     schemas = {name for operation in operations
                for key in ("request_schema_refs", "response_schema_refs")
                for name in operation[key]}
+    for operation in operations:
+        schemas.update(transitive_schema_refs(operation.get("parameter_schemas", []), snapshot["schemas"]))
     return {
         **snapshot,
         "path_prefixes": sorted(set(prefixes)),
@@ -223,6 +232,10 @@ def validate_snapshot(snapshot_path: pathlib.Path) -> int:
         return 1
     known_schemas = set(schema_names)
     for operation in operations:
+        parameter_refs = direct_schema_refs(operation.get("parameter_schemas", []))
+        if parameter_refs - known_schemas:
+            print(f"OpenAPI parameters reference unknown schemas: {sorted(parameter_refs - known_schemas)}", file=sys.stderr)
+            return 1
         for key in ("request_schema_refs", "response_schema_refs"):
             unknown = set(operation.get(key, [])) - known_schemas
             if unknown:
