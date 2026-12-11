@@ -98,17 +98,15 @@ def counts(fixture):
         "auth_sessions", "auth_upstream_credentials")}
 
 
-def consumer(fixture, args, mode, results):
-    binary = args.consumer.resolve()
-    profile = args.profile
+def consumer(fixture, binary, mode, profile, results, *, released_server=False):
     provider = definition(fixture, profile)
-    if args.released_server and profile != "oauth":
+    if released_server and profile != "oauth":
         provider["delegated_bearer"] = {"audience": "catalog-api", "allowed_client_ids": ["catalog-webapp"]}
     config = fixture.root / "sdk-input.json"
     config.write_text(json.dumps({
         "origin": fixture.origin.replace("://localhost:", "://127.0.0.1:"),
         "browser_origin": fixture.origin,
-        "use_reference": args.released_server and mode == "blocking",
+        "use_reference": released_server and mode == "blocking",
         "ca_file": str(fixture.root / "mount/ca.pem"),
         "local_password": fixture.local_password, "client_secret": fixture.client_secret,
         "kind": "oauth" if profile == "oauth" else "oidc", "definition": provider,
@@ -245,7 +243,10 @@ def main():
         identity_path.write_text(json.dumps(identity, indent=2) + "\n")
         for mode in ("async", "blocking"):
             report["modes"][mode] = []
-            consumer(fixture, args, mode, report["modes"][mode])
+            consumer(
+                fixture, args.consumer.resolve(), mode, args.profile, report["modes"][mode],
+                released_server=args.released_server,
+            )
         report["passed"] = True
     finally:
         fixture.cleanup()
