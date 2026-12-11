@@ -1149,6 +1149,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="[Unreleased]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Security
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1359,7 +1376,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#security" class="md-nav__link">
+  <a href="#security_1" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Security
@@ -1481,7 +1498,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#security_1" class="md-nav__link">
+  <a href="#security_2" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Security
@@ -1842,7 +1859,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#security_2" class="md-nav__link">
+  <a href="#security_3" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Security
@@ -1981,7 +1998,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#security_3" class="md-nav__link">
+  <a href="#security_4" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Security
@@ -2265,7 +2282,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#security_4" class="md-nav__link">
+  <a href="#security_5" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Security
@@ -3056,6 +3073,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="[Unreleased]">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Security
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3266,7 +3300,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#security" class="md-nav__link">
+  <a href="#security_1" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Security
@@ -3388,7 +3422,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#security_1" class="md-nav__link">
+  <a href="#security_2" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Security
@@ -3749,7 +3783,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#security_2" class="md-nav__link">
+  <a href="#security_3" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Security
@@ -3888,7 +3922,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#security_3" class="md-nav__link">
+  <a href="#security_4" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Security
@@ -4172,7 +4206,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#security_4" class="md-nav__link">
+  <a href="#security_5" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Security
@@ -4709,6 +4743,16 @@
 <p>All notable changes to this project will be documented in this file.</p>
 <p>The format is based on Keep a Changelog, and this project aims to follow Semantic Versioning.</p>
 <h2 id="unreleased">[Unreleased]<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h3 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Require <code>serde_json</code> 1.0.157 or later to address
+  <a href="https://rustsec.org/advisories/RUSTSEC-2026-0649.html">RUSTSEC-2026-0649</a>,
+  <a href="https://rustsec.org/advisories/RUSTSEC-2026-0650.html">RUSTSEC-2026-0650</a>, and
+  <a href="https://rustsec.org/advisories/RUSTSEC-2026-0659.html">RUSTSEC-2026-0659</a>.</li>
+<li>Require <code>url</code> 2.5.9 or later in the 2.x series to fix a stack overflow in
+  URL origin resolution.
+  <a href="https://rustsec.org/advisories/RUSTSEC-2026-0592.html">RustSec advisory RUSTSEC-2026-0592</a></li>
+</ul>
 <h2 id="0210-2026-11-09">[0.21.0] - 2026-11-09<a class="headerlink" href="#0210-2026-11-09" title="Permanent link">&para;</a></h2>
 <p>This release explicitly targets Hubuum server v0.0.22. Upgrade the server before
 using runtime-settings discovery or replacing legacy query-observation calls.</p>
@@ -4856,7 +4900,7 @@ Existing 0.16.0 callers need no migration.</p>
 </ul>
 <h2 id="0160-2026-10-22">[0.16.0] - 2026-10-22<a class="headerlink" href="#0160-2026-10-22" title="Permanent link">&para;</a></h2>
 <p>This release explicitly targets Hubuum server v0.0.20.</p>
-<h3 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h3>
+<h3 id="security_1">Security<a class="headerlink" href="#security_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Update <code>rustls-webpki</code> to 0.103.16 and <code>webpki-root-certs</code> to 1.0.10 for
   RUSTSEC-2026-0382 and RUSTSEC-2026-0383.</li>
@@ -4944,7 +4988,7 @@ Existing 0.16.0 callers need no migration.</p>
 <li>Object <code>.data().path(...)</code> filters now use the server's <code>json_data</code> query key.
   Revision-checked DELETE requests preserve query parameters.</li>
 </ul>
-<h3 id="security_1">Security<a class="headerlink" href="#security_1" title="Permanent link">&para;</a></h3>
+<h3 id="security_2">Security<a class="headerlink" href="#security_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Update the locked Rustls dependency from 0.23.45 to 0.23.46 to address
   RUSTSEC-2026-0346, RUSTSEC-2026-0347, RUSTSEC-2026-0348, and RUSTSEC-2026-0349.</li>
@@ -5216,7 +5260,7 @@ Existing 0.16.0 callers need no migration.</p>
   <code>yoke-derive</code> 0.8.3, and <code>zerofrom-derive</code> 0.1.8. Direct dependency
   constraints already select their latest compatible releases.</li>
 </ul>
-<h3 id="security_2">Security<a class="headerlink" href="#security_2" title="Permanent link">&para;</a></h3>
+<h3 id="security_3">Security<a class="headerlink" href="#security_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Update Rustls to 0.23.45, addressing RUSTSEC-2026-0285.</li>
 </ul>
@@ -5320,7 +5364,7 @@ Existing 0.16.0 callers need no migration.</p>
   successful flush, preserving existing destination files and removing partial
   temporary files when a download fails.</li>
 </ul>
-<h3 id="security_3">Security<a class="headerlink" href="#security_3" title="Permanent link">&para;</a></h3>
+<h3 id="security_4">Security<a class="headerlink" href="#security_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Pass release tags to workflow shell steps through environment variables instead
   of interpolating expressions into generated shell commands.</li>
@@ -5612,7 +5656,7 @@ Existing 0.16.0 callers need no migration.</p>
   submission unless they are JSON objects, matching the server contract.</li>
 </ul>
 <h2 id="061-2026-07-23">[0.6.1] - 2026-07-23<a class="headerlink" href="#061-2026-07-23" title="Permanent link">&para;</a></h2>
-<h3 id="security_4">Security<a class="headerlink" href="#security_4" title="Permanent link">&para;</a></h3>
+<h3 id="security_5">Security<a class="headerlink" href="#security_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Configured custom transports now handle every client operation, including
   authentication, public discovery and probes, export downloads, and unified
