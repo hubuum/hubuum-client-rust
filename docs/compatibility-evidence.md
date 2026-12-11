@@ -5,15 +5,13 @@ a server release when its pinned OpenAPI contract comes from that server tag and
 the complete Docker-backed library and consumer integration suites pass against
 an immutable image for the same release.
 
-Client 0.21.0 targets the released v0.0.22 contract. Typed runtime-settings
-helpers discover server-provided fields and explanations. Authenticated relative
-routes remain available through `raw()` as an extension point for additional
-operations; [known gaps](../openapi/known-gaps.md) describe typed coverage.
+Client 0.22.0 targets server v0.0.25. Generated operations and models cover the release contract in both client modes.
 
 ## Compatibility history
 
 | Client version | Server target | Tested server image | Evidence |
 | --- | --- | --- | --- |
+| 0.22.0 | 0.0.25 | `ghcr.io/hubuum/hubuum-server@sha256:914bb2feb7b3dbcb29d611b65e42c0f56e5b9a576b1f05ffe63c6d8d185d7888` | 181 pinned integration and recovery cases and 64 external authentication checks. See [release evidence](#client-0220-release). |
 | 0.21.0 | 0.0.22 | `ghcr.io/hubuum/hubuum-server@sha256:71ff4090eac071f23ae59f7265dc07165939d42771a73d1d291defa023b4964b` | [Complete pinned verification](#client-0210-release): 181 test results passed on 2026-11-09. |
 | 0.20.0 | 0.0.21 | `ghcr.io/hubuum/hubuum-server@sha256:a5e1ad7a17281eefb4c1ed4da172a80bf815840f78bde6390d1e42bb2d51e0b6` | [Complete pinned verification](#client-0200-release): 180 tests passed on 2026-10-26. |
 | 0.19.0 | 0.0.20 | `ghcr.io/hubuum/hubuum-server@sha256:eaf59f8a4b4793030a78bc1637a8e2b9fad2f810b8621ff9a874dca534b9a23a` | [Complete release verification](#client-0190-release) on 2026-10-24: 107 library tests, 56 consumer cases, three native-resource phases, and four restore/recovery pairs with approval enforcement; 257 operations and 125 model mappings. |
@@ -51,6 +49,17 @@ operations; [known gaps](../openapi/known-gaps.md) describe typed coverage.
 
 The client version 0.0.2 row predates and is unrelated to the independently
 versioned Hubuum server v0.0.2 release.
+
+## Client 0.22.0 release
+
+The tagged server contract covers 291 operations and 485 named schemas. Its SHA-256 is
+`4098983c0e86375a41d8c5e0f922c90e569bb7590a8ff2b5ac52a5acb93ea6f9`
+at server commit `ccf4f8456f24f6136286e82cda30fddfa3981a5a`. The immutable
+server image is `ghcr.io/hubuum/hubuum-server@sha256:914bb2feb7b3dbcb29d611b65e42c0f56e5b9a576b1f05ffe63c6d8d185d7888`.
+
+The library, standalone consumer and recovery suite passed 181 cases. The async
+and blocking consumers passed 64 checks across Keycloak ID-token, UserInfo and
+synthetic OAuth configurations. See the [reviewed qualification](https://github.com/hubuum/hubuum-client-rust/pull/154).
 
 ## Client 0.21.0 release
 

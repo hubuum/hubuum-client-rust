@@ -1,12 +1,8 @@
-# Project authentication APIs
+# External authentication
 
-These APIs belong to Project #6 on `project/auth-support` and were qualified
-against the accepted server candidate in
-[`authentication-project-source.json`](https://github.com/hubuum/hubuum-client-rust/blob/173e34edb50e14990a0d59abccd90fcde73bd45f/openapi/authentication-project-source.json).
-The unreleased development contract targets server **v0.0.25**, with final
-qualification pending. The published client 0.21.0 targeted server v0.0.22;
-these new methods do not establish support in that older image or authorize
-stable publication.
+Rust client 0.22.0 supports these operations on Hubuum server v0.0.25. See
+[release verification](compatibility-evidence.md#client-0220-release) for the
+server image, contract and qualification results.
 
 For low-level hosted browser operations, point an unauthenticated client at the
 public browser URL. Form submissions send that URL's origin. Forward each

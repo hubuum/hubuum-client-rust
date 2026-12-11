@@ -9,22 +9,19 @@ Dedicated typed helpers do not necessarily exist for every server operation.
 Authenticated relative routes remain available through `raw()` while typed
 coverage evolves.
 
-Client 0.21.0 targets server v0.0.22 and its immutable release image.
+Client 0.22.0 targets server v0.0.25 and its immutable release image.
 Replace the removed query-observation settings methods with the
 [revision-checked runtime-settings API](docs/query-usage.md#runtime-settings-discovery).
 The typed-ID migration is documented in [the migration guide](docs/migration-0.19.md).
 
 ## Compatibility history
 
-The unreleased development contract is pinned to server v0.0.25. Its final
-library and consumer qualification remains pending. Earlier Project #6
-qualification used the separate immutable
-[project candidate](openapi/authentication-project-source.json). The authentication
-methods do not imply support in the released v0.0.22 image. See
-[external authentication](docs/external-authentication.md) for capability handling.
+The released contract covers all 291 operations and 485 schemas. See
+[external authentication](docs/external-authentication.md) for tested providers and credential handling.
 
 | Client version | Server target | Tested server image | [Evidence](docs/compatibility-evidence.md#compatibility-history) |
 | --- | --- | --- | --- |
+| 0.22.0 | 0.0.25 | `ghcr.io/hubuum/hubuum-server@sha256:914bb2feb7b3dbcb29d611b65e42c0f56e5b9a576b1f05ffe63c6d8d185d7888` | 181 pinned integration and recovery cases and 64 external authentication checks. See [release evidence](docs/compatibility-evidence.md#client-0220-release). |
 | 0.21.0 | 0.0.22 | `ghcr.io/hubuum/hubuum-server@sha256:71ff4090eac071f23ae59f7265dc07165939d42771a73d1d291defa023b4964b` | 181 library, consumer, and recovery test results passed on 2026-11-09; see [0.21 evidence](docs/compatibility-evidence.md#client-0210-release). |
 | 0.20.0 | 0.0.21 | `ghcr.io/hubuum/hubuum-server@sha256:a5e1ad7a17281eefb4c1ed4da172a80bf815840f78bde6390d1e42bb2d51e0b6` | 180 library, consumer, and recovery tests passed on 2026-10-26; see [0.20 evidence](docs/compatibility-evidence.md#client-0200-release). |
 | 0.19.0 | 0.0.20 | `ghcr.io/hubuum/hubuum-server@sha256:eaf59f8a4b4793030a78bc1637a8e2b9fad2f810b8621ff9a874dca534b9a23a` | [Pinned release verification](docs/compatibility-evidence.md#client-0190-release) on 2026-10-24: 107 library tests, 56 consumer cases, three native-resource phases, and four restore/recovery pairs after the dependency review. |
@@ -66,7 +63,7 @@ versioned Hubuum server v0.0.2 release.
 
 ## Before upgrading
 
-Client 0.21.0 targets server v0.0.22. Use fresh credential approvals for protected
+Client 0.22.0 targets server v0.0.25. Use fresh credential approvals for protected
 mutations, and review [known typed API gaps](openapi/known-gaps.md). The client
 accepts backup formats 6, 7, 8, 9, and 10; the server decides whether it can restore one.
 For older Rust releases, check the linked migration notes before upgrading:

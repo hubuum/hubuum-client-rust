@@ -1,28 +1,32 @@
 # Hubuum client library (Rust)
 
-Project #6 authentication work on `project/auth-support` is documented in
-[external authentication](docs/external-authentication.md). The unreleased
-development contract now tracks server v0.0.25; final qualification is pending.
+Project #6 delivered [external authentication](docs/external-authentication.md) on the integration branch `project/auth-support`.
 
 [Documentation](https://hubuum.github.io/hubuum-client-rust/) · [Hubuum ecosystem](https://hubuum.github.io/)
 
 A Rust client library for the Hubuum API. It provides synchronous and asynchronous clients, type-state authentication, typed resource IDs, fluent query builders, and task helpers for long-running operations such as imports and exports.
 
-`hubuum_client` 0.21.0 targets Hubuum server v0.0.22. Released November 9, 2026.
-The pinned image and verification evidence are recorded in
+`hubuum_client` 0.22.0 targets Hubuum server v0.0.25. Released December 11, 2026.
+The tested server image is `ghcr.io/hubuum/hubuum-server@sha256:914bb2feb7b3dbcb29d611b65e42c0f56e5b9a576b1f05ffe63c6d8d185d7888`. Verification results are recorded in
 [COMPATIBILITY.md](COMPATIBILITY.md).
 
 Discover runtime configuration groups, field types, labels, help, limits, and
 enum-choice explanations from the server. Both client modes support group reads,
 revision-checked partial edits, and explicit resets to deployment configuration.
 See [runtime settings](docs/query-usage.md#runtime-settings-discovery) and
-[release notes](https://github.com/hubuum/hubuum-client-rust/releases/tag/v0.21.0).
+[release notes](https://github.com/hubuum/hubuum-client-rust/releases/tag/v0.22.0).
+
+**Upgrading from 0.21:** use Rust 1.88 or later and upgrade the server to v0.0.25.
+Replace direct authentication preflight/reset and authorization replacement/reset
+with verified security candidates. Use `release_ownership` to restore deployment
+settings. Blocking and async clients now support OIDC, OAuth and LDAP workflows
+and expose every operation through `hubuum_client::openapi`.
 
 **Upgrading from 0.20:** upgrade the server to v0.0.22 first. Replace
 `query_observations()` and `set_query_observations()` with
 `runtime_settings_group("query_observations")` and `patch_runtime_settings()`;
 use the fetched revision for every edit. Read ownership from runtime settings
-instead of `QueryObservationSettings::runtime_override`. The development contract
+instead of `QueryObservationSettings::runtime_override`. The release contract
 contains 291 operations; dedicated helpers and remaining gaps are documented in
 [typed API limitations](openapi/known-gaps.md).
 
@@ -82,7 +86,7 @@ Add the dependency to your project's `Cargo.toml`:
 
 ```toml
 [dependencies]
-hubuum_client = "0.21.0"
+hubuum_client = "0.22.0"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -90,7 +94,7 @@ Async support is enabled by default. Blocking applications can opt into only the
 
 ```toml
 [dependencies]
-hubuum_client = { version = "0.21.0", default-features = false, features = ["blocking"] }
+hubuum_client = { version = "0.22.0", default-features = false, features = ["blocking"] }
 ```
 
 If you need unreleased changes, point Cargo at the Git repository:
