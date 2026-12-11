@@ -59,7 +59,7 @@ impl ProviderCredentialInput {
             || alias.len() > 128
             || !alias
                 .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"_-.:".contains(&b))
+                .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
         {
             return Err(ApiError::InvalidSecurityConfiguration);
         }
@@ -327,11 +327,19 @@ fn provider_name(name: String) -> Result<String, ApiError> {
 }
 
 #[derive(Debug, Serialize)]
+#[serde(transparent)]
+struct AdministratorPassword(
+    #[serde(serialize_with = "super::auth::serialize_secret")] SecretString,
+);
+
+#[derive(Debug, Serialize)]
 #[serde(tag = "group", rename_all = "snake_case")]
 enum CandidateRequest {
     Authentication {
         expected_revision: ResourceRevision,
         providers: Vec<AuthenticationProviderUpdate>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        admin_password: Option<AdministratorPassword>,
         release_ownership: bool,
     },
     Authorization {
@@ -356,9 +364,24 @@ impl SecurityCandidateRequest {
         Self(CandidateRequest::Authentication {
             expected_revision,
             providers,
+            admin_password: None,
             release_ownership: false,
         })
     }
+    /// Supply the acting local administrator's current password when explicitly
+    /// assigning a deployment secret reference to an authentication provider.
+    pub fn with_admin_password(mut self, password: impl Into<String>) -> Result<Self, ApiError> {
+        let CandidateRequest::Authentication { admin_password, .. } = &mut self.0 else {
+            return Err(ApiError::InvalidSecurityConfiguration);
+        };
+        let password = password.into();
+        if password.is_empty() {
+            return Err(ApiError::InvalidSecurityConfiguration);
+        }
+        *admin_password = Some(AdministratorPassword(password.into()));
+        Ok(self)
+    }
+
     pub fn local_authorization(expected_revision: ResourceRevision) -> Self {
         Self(CandidateRequest::Authorization {
             expected_revision,
@@ -428,7 +451,7 @@ impl RuntimeAuthorizationConnection {
         let url = url.into();
         https_endpoint(Some(&Value::String(url.clone())))?;
         let trust_profile_id = trust_profile_id.into();
-        if !["system", "deployment"].contains(&trust_profile_id.as_str()) {
+        if !["system", "deployment", "deployment_only"].contains(&trust_profile_id.as_str()) {
             return Err(ApiError::InvalidSecurityConfiguration);
         }
         Ok(Self {
@@ -439,7 +462,7 @@ impl RuntimeAuthorizationConnection {
         })
     }
     pub fn timeouts(mut self, connect_ms: u64, request_ms: u64) -> Result<Self, ApiError> {
-        if connect_ms == 0 || request_ms < connect_ms || request_ms > 30_000 {
+        if connect_ms == 0 || request_ms < connect_ms || request_ms > 60_000 {
             return Err(ApiError::InvalidSecurityConfiguration);
         }
         self.connect_timeout_ms = connect_ms;

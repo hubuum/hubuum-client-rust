@@ -45,9 +45,9 @@ use crate::resources::{
     RemoteTargetId, ServiceAccount,
 };
 use crate::types::{
-    AuthProvidersResponse, BackupDocument, BackupRequest, BaseUrl, ClassComputationState,
-    ClassHistory, ClassSchemaResponse, ClearRateLimitResponse, ClientConfig, CollectionHistory,
-    ComplianceStatus, ComputedFieldDefinition, ComputedFieldDefinitionId,
+    AuthProvidersResponse, AuthenticationBrowserOrigin, BackupDocument, BackupRequest, BaseUrl,
+    ClassComputationState, ClassHistory, ClassSchemaResponse, ClearRateLimitResponse, ClientConfig,
+    CollectionHistory, ComplianceStatus, ComputedFieldDefinition, ComputedFieldDefinitionId,
     ComputedFieldDefinitionPatch, ComputedFieldDefinitionRequest, ComputedFieldDeleteResponse,
     ComputedFieldListResponse, ComputedFieldMutationResponse, ComputedFieldPreviewRequest,
     ComputedFieldPreviewResponse, ComputedFieldSelector, ComputedObject, CountsResponse,
@@ -216,6 +216,13 @@ impl ClientBuilder {
         self.timeout = Some(timeout);
         self.options.authentication_request_timeout =
             timeout.min(std::time::Duration::from_secs(30));
+        self
+    }
+
+    /// Pin the public origin allowed in hosted verification links. All HTTP
+    /// requests continue to use the configured API base URL.
+    pub fn authentication_browser_origin(mut self, origin: AuthenticationBrowserOrigin) -> Self {
+        self.options.authentication_browser_origin = Some(origin);
         self
     }
 

@@ -3,9 +3,42 @@ use std::fmt;
 
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
+use url::{Host, Url};
 
-use super::{HubuumDateTime, SessionClientId};
+use super::{BaseUrl, HubuumDateTime, SessionClientId};
 use crate::ApiError;
+
+/// Trusted public origin used for hosted authentication when the API uses a
+/// separate transport address. HTTP is supported only for loopback development.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AuthenticationBrowserOrigin(BaseUrl);
+
+impl AuthenticationBrowserOrigin {
+    pub fn new(value: impl AsRef<str>) -> Result<Self, ApiError> {
+        let value = value.as_ref();
+        if value.contains('\\') || value.chars().any(|c| c.is_whitespace() || c.is_control()) {
+            return Err(ApiError::InvalidBaseUrl("invalid browser origin".into()));
+        }
+        let origin = BaseUrl::new(value)?;
+        let url = origin.as_url();
+        let local = match url.host() {
+            Some(Host::Domain("localhost")) => true,
+            Some(Host::Ipv4(ip)) => ip.is_loopback(),
+            Some(Host::Ipv6(ip)) => ip.is_loopback(),
+            _ => false,
+        };
+        if url.path() != "/" || (url.scheme() != "https" && !local) {
+            return Err(ApiError::InvalidBaseUrl(
+                "expected an HTTPS origin or loopback HTTP origin without a path".into(),
+            ));
+        }
+        Ok(Self(origin))
+    }
+
+    pub fn as_url(&self) -> &Url {
+        self.0.as_url()
+    }
+}
 
 fn canonical_uuid(value: &str) -> bool {
     value.len() == 36

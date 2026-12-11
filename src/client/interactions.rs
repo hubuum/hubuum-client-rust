@@ -5,10 +5,11 @@ use chrono::Utc;
 use reqwest::{StatusCode, header::HeaderMap};
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
+use url::Url;
 
 use crate::{
     ApiError, AuthenticationInteractionId, AuthenticationInteractionStatus, AuthenticationNext,
-    BaseUrl, HubuumDateTime, SessionClientId,
+    HubuumDateTime, SessionClientId,
 };
 
 #[derive(Clone, Debug)]
@@ -66,7 +67,7 @@ pub(super) struct InteractionBinding {
 impl InteractionBinding {
     pub fn decode(
         body: &[u8],
-        base: &BaseUrl,
+        browser_origin: &Url,
         client_id: SessionClientId,
     ) -> Result<Self, ApiError> {
         let value: WireBegun =
@@ -94,9 +95,13 @@ impl InteractionBinding {
             user_code,
         } = &value.next
         {
-            let uri = url::Url::parse(verification_uri)
+            let uri = Url::parse(verification_uri)
                 .map_err(|_| ApiError::InvalidAuthenticationInteraction)?;
-            if uri.origin() != base.as_url().origin()
+            if verification_uri.contains('\\')
+                || verification_uri
+                    .chars()
+                    .any(|c| c.is_whitespace() || c.is_control())
+                || uri.origin() != browser_origin.origin()
                 || !uri.username().is_empty()
                 || uri.password().is_some()
                 || uri.query().is_some()

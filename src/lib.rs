@@ -142,10 +142,11 @@ pub use types::{
     UserParams, ValidatedExportScope,
 };
 pub use types::{
-    AuthenticationInteractionId, AuthenticationInteractionRequest, AuthenticationInteractionState,
-    AuthenticationInteractionStatus, AuthenticationMethod, AuthenticationMethods,
-    AuthenticationNext, AuthenticationProviderId, AuthenticationProviderKind,
-    PasswordInteractionMode, SecurityCandidateId, SecurityVerificationReceipt,
+    AuthenticationBrowserOrigin, AuthenticationInteractionId, AuthenticationInteractionRequest,
+    AuthenticationInteractionState, AuthenticationInteractionStatus, AuthenticationMethod,
+    AuthenticationMethods, AuthenticationNext, AuthenticationProviderId,
+    AuthenticationProviderKind, PasswordInteractionMode, SecurityCandidateId,
+    SecurityVerificationReceipt,
 };
 pub use types::{
     AuthenticationProviderUpdate, LdapCandidateVerificationRequest, ProviderConfigurationInput,

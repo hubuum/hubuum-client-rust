@@ -10,7 +10,7 @@ stable publication.
 
 Hubuum owns OAuth/OIDC exchange, PKCE, callbacks, identity and authorization.
 Applications use one protocol for local, LDAP, OIDC and OAuth. Interaction handles
-keep redemption secrets private; upstream tokens never enter the SDK.
+keep redemption secrets private. Hubuum handles the upstream tokens for interactive login.
 
 ## Login and persistence
 
@@ -43,6 +43,30 @@ SDK-built HTTP clients disable redirects. Supplied HTTP clients must use
 `redirect(reqwest::redirect::Policy::none())`; custom transports must preserve
 the planned origin and sensitive-header handling. The SDK never follows browser
 verification links. Handle, input and request-plan diagnostics are redacted.
+
+### Separate browser and API origins
+
+When an application calls an internal API address, configure the public origin
+that Hubuum advertises in its browser verification links. Both client builders
+accept the same setting. The default is the API origin.
+
+```rust
+let browser = AuthenticationBrowserOrigin::new("https://login.example.org")?;
+let client = Client::builder(BaseUrl::new("https://hubuum.internal")?)
+    .authentication_browser_origin(browser)
+    .build()?;
+```
+
+The application can display links from the configured origin. Polling, completion
+and other requests carrying credentials go to the configured API address.
+
+### Delegated catalog access
+
+For an OIDC provider with delegated bearer access enabled, pass the registered
+application's access token to `client.authenticate(Token::new(access_token))`.
+Use the resulting client for catalog operations such as `collections().list()`.
+The application renews that token with its identity provider. IAM operations and
+Hubuum session renewal require a Hubuum credential.
 
 ## Fresh approvals
 
@@ -88,7 +112,12 @@ Use `ProviderCredentialInput::replace(secret)` for encrypted runtime OIDC/OAuth
 credentials; `keep()`, `clear()` and deployment-managed `reference()` are explicit
 alternatives. LDAP bind passwords are separate write-only inputs: omission keeps
 an encrypted password; `clear_ldap_bind_password()` explicitly sends null.
-Supply a managed `bind_password_ref` explicitly when selecting that alternative.
+When assigning an LDAP bind password reference or an OIDC/OAuth client secret
+reference, call `with_admin_password(password)?` on the authentication candidate
+before submission. Supply the acting local administrator's current password.
+Candidate diagnostics redact the password. Runtime Treetop connections accept
+`deployment_only` trust when the deployment provides the trust material.
+Connect and request timeouts can reach 60,000 ms within deployment limits.
 Replacement needs no per-provider environment alias. Root encryption keys, trust/egress policy,
 browser origin/return registrations and locks retain their bootstrap roles.
 

@@ -14,10 +14,10 @@ use crate::client::interactions::{InteractionAccess, InteractionBinding, Interac
 use crate::client::sessions;
 use crate::endpoints::authentication::{self, InteractionAction};
 use crate::{
-    ApiError, AuthenticationInteractionId, AuthenticationInteractionRequest,
-    AuthenticationInteractionStatus, AuthenticationMethods, AuthenticationNext,
-    AuthenticationProviderId, CredentialOperation, HubuumDateTime, SecurityCandidateId,
-    SecurityCandidateVerification, TransportResponse,
+    ApiError, AuthenticationBrowserOrigin, AuthenticationInteractionId,
+    AuthenticationInteractionRequest, AuthenticationInteractionStatus, AuthenticationMethods,
+    AuthenticationNext, AuthenticationProviderId, CredentialOperation, HubuumDateTime,
+    SecurityCandidateId, SecurityCandidateVerification, TransportResponse,
 };
 
 /// Completion of this interaction yields a normal rotating Hubuum session.
@@ -190,7 +190,13 @@ impl Client<Unauthenticated> {
         let body = self.authentication_body(&Method::POST, authentication::BEGIN, response)?;
         let binding = InteractionBinding::decode(
             body.as_bytes(),
-            self.base_url(),
+            self.options()
+                .authentication_browser_origin
+                .as_ref()
+                .map_or(
+                    self.base_url().as_url(),
+                    AuthenticationBrowserOrigin::as_url,
+                ),
             request.client_id().clone(),
         )?;
         Ok(AuthenticationInteraction {

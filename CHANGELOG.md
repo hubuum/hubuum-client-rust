@@ -36,6 +36,11 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
 
 ### Fixed
 
+- Authentication candidates accept a write-only administrator password for assigning
+  LDAP, OIDC and OAuth deployment secret references. Browser interactions support
+  a separately configured public browser origin for internal API clients.
+- Runtime Treetop candidates accept the deployment-only trust profile and
+  timeouts up to the server's 60,000 ms ceiling.
 - Fresh approvals keep their original bearer through the exact mutation instead
   of refreshing onto another credential. Obtain a new approval after replacement
   or expiry.

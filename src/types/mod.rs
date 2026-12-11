@@ -44,10 +44,11 @@ use strum::{Display, EnumIter, EnumString};
 pub(crate) use auth::serialize_secret;
 pub use auth::{AuthProvidersResponse, Credentials, LogoutTokenRequest, Token};
 pub use authentication::{
-    AuthenticationInteractionId, AuthenticationInteractionRequest, AuthenticationInteractionState,
-    AuthenticationInteractionStatus, AuthenticationMethod, AuthenticationMethods,
-    AuthenticationNext, AuthenticationProviderId, AuthenticationProviderKind,
-    PasswordInteractionMode, SecurityCandidateId, SecurityVerificationReceipt,
+    AuthenticationBrowserOrigin, AuthenticationInteractionId, AuthenticationInteractionRequest,
+    AuthenticationInteractionState, AuthenticationInteractionStatus, AuthenticationMethod,
+    AuthenticationMethods, AuthenticationNext, AuthenticationProviderId,
+    AuthenticationProviderKind, PasswordInteractionMode, SecurityCandidateId,
+    SecurityVerificationReceipt,
 };
 pub use backup::{
     BackupDocument, BackupHistory, BackupManifest, BackupRequest, BackupState,
