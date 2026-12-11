@@ -208,6 +208,7 @@ pub struct CredentialApprovalRecord {
     pub operation: String,
     pub target_id: Option<PrincipalId>,
     pub restore_job_id: Option<RestoreId>,
+    pub security_candidate_id: Option<SecurityCandidateId>,
     pub authenticated_at: HubuumDateTime,
     pub expires_at: HubuumDateTime,
     pub consumed_at: Option<HubuumDateTime>,
@@ -227,4 +228,31 @@ pub(crate) struct CredentialApprovalRequest<'a, T> {
     #[serde(serialize_with = "super::auth::serialize_secret")]
     pub password: SecretString,
     pub operation: &'a CredentialOperation<T>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CredentialApprovalRecord, SecurityCandidateId};
+
+    #[rstest::rstest]
+    #[case(None)]
+    #[case(Some("03534083-d5e8-4963-9542-e43ec4707b4f"))]
+    fn approval_record_preserves_security_candidate(#[case] candidate: Option<&str>) {
+        let mut record = serde_json::json!({
+            "id": 11,
+            "actor_id": 7,
+            "token_id": 18,
+            "operation": "activate_security_candidate",
+            "authenticated_at": "2026-09-19T12:00:00Z",
+            "expires_at": "2026-09-19T12:02:00Z"
+        });
+        if let Some(candidate) = candidate {
+            record["security_candidate_id"] = candidate.into();
+        }
+        let parsed: CredentialApprovalRecord = serde_json::from_value(record).unwrap();
+        assert_eq!(
+            parsed.security_candidate_id,
+            candidate.map(|value| SecurityCandidateId::new(value).unwrap())
+        );
+    }
 }

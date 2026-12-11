@@ -1,8 +1,8 @@
 # Hubuum client library (Rust)
 
 Project #6 authentication work on `project/auth-support` is documented in
-[external authentication](docs/external-authentication.md). New methods require
-the separately pinned project server candidate; the released target stays unchanged.
+[external authentication](docs/external-authentication.md). The unreleased
+development contract now tracks server v0.0.25; final qualification is pending.
 
 [Documentation](https://hubuum.github.io/hubuum-client-rust/) · [Hubuum ecosystem](https://hubuum.github.io/)
 
@@ -22,8 +22,8 @@ See [runtime settings](docs/query-usage.md#runtime-settings-discovery) and
 `query_observations()` and `set_query_observations()` with
 `runtime_settings_group("query_observations")` and `patch_runtime_settings()`;
 use the fetched revision for every edit. Read ownership from runtime settings
-instead of `QueryObservationSettings::runtime_override`. The pinned contract
-contains 272 operations; dedicated helpers and remaining gaps are documented in
+instead of `QueryObservationSettings::runtime_override`. The development contract
+contains 291 operations; dedicated helpers and remaining gaps are documented in
 [typed API limitations](openapi/known-gaps.md).
 
 **Upgrading from 0.19:** complete `TaskDetails` struct literals must add

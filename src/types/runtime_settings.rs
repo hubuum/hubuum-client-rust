@@ -16,8 +16,7 @@ use crate::ApiError;
 pub struct RuntimeSettingsCatalogue {
     pub schema_version: u32,
     pub groups: Vec<RuntimeSettingsDescriptor>,
-    /// Absent on the declared released-server baseline. Its presence describes
-    /// external-authentication support on the accepted project candidate.
+    /// External-authentication capabilities, absent on older servers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub security: Option<RuntimeSecurityCapabilities>,
 }

@@ -586,8 +586,9 @@ mod test {
                 .difference(&client_paths)
                 .copied()
                 .collect::<std::collections::BTreeSet<_>>(),
-            // Group DELETE routes use RuntimeSettingsGroup. The other specialized
-            // operations are documented raw() workflows in openapi/known-gaps.md.
+            // Dynamic authentication paths have their own validated builders.
+            // Browser routes and remaining runtime-setting paths are documented
+            // in openapi/known-gaps.md.
             std::collections::BTreeSet::from([
                 "/api/v1/admin/runtime-settings",
                 "/api/v1/admin/runtime-settings/authentication",
@@ -596,9 +597,26 @@ mod test {
                 "/api/v1/admin/runtime-settings/history/{group}",
                 "/api/v1/admin/runtime-settings/pagination",
                 "/api/v1/admin/runtime-settings/query_observations",
+                "/api/v1/admin/runtime-settings/security-candidates",
+                "/api/v1/admin/runtime-settings/security-candidates/{id}",
+                "/api/v1/admin/runtime-settings/security-candidates/{id}/activate",
+                "/api/v1/admin/runtime-settings/security-candidates/{id}/verify-ldap",
+                "/api/v1/auth/callbacks/{provider_id}",
+                "/api/v1/auth/interactions",
+                "/api/v1/auth/interactions/browser",
+                "/api/v1/auth/interactions/browser/{id}",
+                "/api/v1/auth/interactions/browser/{id}/credentials",
+                "/api/v1/auth/interactions/browser/{id}/decision",
+                "/api/v1/auth/interactions/browser/{id}/provider",
+                "/api/v1/auth/interactions/{id}/cancel",
+                "/api/v1/auth/interactions/{id}/complete",
+                "/api/v1/auth/interactions/{id}/credentials",
+                "/api/v1/auth/interactions/{id}/issued-session/revoke",
+                "/api/v1/auth/interactions/{id}/status",
+                "/api/v1/auth/methods",
             ])
         );
-        assert_eq!(contract["operation_count"], 272);
+        assert_eq!(contract["operation_count"], 291);
     }
     use std::str::FromStr;
     use yare::parameterized;

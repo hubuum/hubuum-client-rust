@@ -1,6 +1,6 @@
-# Known Hubuum server v0.0.22 OpenAPI gaps
+# Known Hubuum server v0.0.25 OpenAPI gaps
 
-The pinned client contract records these limitations in the server v0.0.22
+The pinned client contract records these limitations in the server v0.0.25
 specification explicitly:
 
 - `GET /api/v1/search/stream` declares `text/event-stream` but does not
@@ -32,9 +32,8 @@ Rust wire models:
   older server responses.
 - `RunningConfig.query_observations` defaults to disabled collection for servers
   before v0.0.19.
-- `RuntimeSettingsCatalogue.security` is an optional Project #6 capability block,
-  absent on v0.0.22 and separately pinned in `authentication-project.json`.
-  This additive field does not change the declared release compatibility target.
+- `RuntimeSettingsCatalogue.security` and `AuthenticationConfig.browser` are
+  optional for compatibility with older servers.
 - `Object.data` remains optional for compatibility and serializes an explicit
   null when absent.
 - `TaskResponse.unattempted_items` defaults to zero for older responses that
@@ -48,6 +47,10 @@ Rust wire models:
 
 ## Intentional client limitations
 
+- Hosted browser pages, form submissions, and OAuth callback routes are
+  browser-facing flows, not typed SDK operations. Use the hosted verification
+  URI from an authentication interaction rather than sending them through
+  `raw()`. The SDK exposes the interaction and security-candidate APIs separately.
 - Database diagnostics can return 404 for storage backends that do not provide
   them, such as the experimental memory backend. `meta_db()` and `meta_db_full()`
   preserve that structured HTTP error. Required integration uses PostgreSQL.
@@ -68,7 +71,7 @@ server-validated.
 
 ## Credential approval coverage
 
-The pinned v0.0.22 contract includes both approval endpoints and the approval
+The pinned contract includes both approval endpoints and the approval
 headers on all six protected operations. The existing typed approval API covers
 them, and required integration checks assert enforcement. Ordinary mutation calls
 retain their behavior and can return `reauthentication_required`; applications
@@ -120,7 +123,7 @@ both client modes. Inventories preserve structured paths, sources, counts, and
 sample bounds. Profiling helpers validate options, wait only for full task
 success, retrieve retained reports, and provide a guarded explicit staging
 request. Reports do not activate policies; whole-class impact remains required.
-That release introduced a 261-operation contract; the current snapshot has 272 operations.
+That release introduced a 261-operation contract; the current snapshot has 291 operations.
 
 ## v0.0.20 coverage
 
@@ -185,8 +188,9 @@ edits, effective configuration, and restoration of deployment ownership in both
 client modes. A `404` means the capability is unavailable and must not trigger an
 unrevisioned fallback write.
 
-The complete snapshot and audit history, full-replacement PUT routes, and
-specialized authentication validation/preflight remain accessible through
-`raw()`. Generic PATCH cannot replace authentication providers; applications must
-implement that dedicated local-administrator workflow before offering those
-changes. These limitations apply to v0.0.22's newly added operations.
+The complete snapshot and audit history and supported full-replacement PUT
+routes remain accessible through `raw()`. On v0.0.25, direct authentication
+preflight/reset and authorization replacement/reset return a conflict instead
+of applying changes. Use verified security candidates, including
+`release_ownership` for resets; generic PATCH cannot replace authentication
+providers.

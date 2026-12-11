@@ -1,7 +1,7 @@
 {
-  "api_version": "0.0.22",
+  "api_version": "0.0.25",
   "openapi": "3.1.0",
-  "operation_count": 272,
+  "operation_count": 291,
   "operations": [
     {
       "method": "GET",
@@ -347,10 +347,14 @@
       "response_schema_refs": [
         "ApiErrorResponse",
         "AuthenticationConfig",
+        "AuthenticationEndpoint",
         "AuthenticationSettingsReport",
+        "AuthorizationConnection",
         "AuthorizationSettingsReport",
         "BackupConfig",
+        "BrowserSettings",
         "ClientAllowlistStatus",
+        "ClientPaginationConfig",
         "DatabaseConfig",
         "EventConfig",
         "ExportConfig",
@@ -368,8 +372,10 @@
         "RemoteCallConfig",
         "ResourceRevision",
         "RestoreConfig",
+        "ReturnRegistration",
         "RunningConfig",
         "RuntimeAuthenticationProviderStatus",
+        "RuntimePolicyReport",
         "RuntimeSettingsApplicationStatus",
         "RuntimeSettingsEffect",
         "RuntimeSettingsOwnership",
@@ -428,8 +434,11 @@
       "request_schemas": {},
       "response_schema_refs": [
         "ApiErrorResponse",
+        "AuthenticationEndpoint",
         "AuthenticationSettingsReport",
+        "AuthorizationConnection",
         "AuthorizationSettingsReport",
+        "ClientPaginationConfig",
         "PaginationPolicyValue",
         "PaginationSettingsReport",
         "PrincipalID",
@@ -438,6 +447,7 @@
         "QueryObservationSettingsReport",
         "ResourceRevision",
         "RuntimeAuthenticationProviderStatus",
+        "RuntimePolicyReport",
         "RuntimeSettingsApplicationStatus",
         "RuntimeSettingsEffect",
         "RuntimeSettingsOwnership",
@@ -490,37 +500,9 @@
       "request_schema_refs": [],
       "request_schemas": {},
       "response_schema_refs": [
-        "ApiErrorResponse",
-        "AuthenticationSettingsReport",
-        "AuthorizationSettingsReport",
-        "PaginationPolicyValue",
-        "PaginationSettingsReport",
-        "PrincipalID",
-        "QueryObservationCeilingsValue",
-        "QueryObservationPolicyValue",
-        "QueryObservationSettingsReport",
-        "ResourceRevision",
-        "RuntimeAuthenticationProviderStatus",
-        "RuntimeSettingsApplicationStatus",
-        "RuntimeSettingsEffect",
-        "RuntimeSettingsGroup",
-        "RuntimeSettingsOwnership",
-        "RuntimeSettingsReplicaStatus",
-        "RuntimeSettingsReport",
-        "RuntimeSettingsSource",
-        "RuntimeSettingsUpdateResponse"
+        "ApiErrorResponse"
       ],
       "response_schemas": {
-        "200": {
-          "application/json": {
-            "$ref": "#/components/schemas/RuntimeSettingsUpdateResponse"
-          }
-        },
-        "400": {
-          "application/json": {
-            "$ref": "#/components/schemas/ApiErrorResponse"
-          }
-        },
         "401": {
           "application/json": {
             "$ref": "#/components/schemas/ApiErrorResponse"
@@ -531,26 +513,20 @@
             "$ref": "#/components/schemas/ApiErrorResponse"
           }
         },
-        "412": {
+        "409": {
           "application/json": {
             "$ref": "#/components/schemas/ApiErrorResponse"
           }
         }
       },
       "responses": {
-        "200": [
-          "application/json"
-        ],
-        "400": [
-          "application/json"
-        ],
         "401": [
           "application/json"
         ],
         "403": [
           "application/json"
         ],
-        "412": [
+        "409": [
           "application/json"
         ]
       },
@@ -580,37 +556,9 @@
         }
       },
       "response_schema_refs": [
-        "ApiErrorResponse",
-        "AuthenticationSettingsReport",
-        "AuthorizationSettingsReport",
-        "PaginationPolicyValue",
-        "PaginationSettingsReport",
-        "PrincipalID",
-        "QueryObservationCeilingsValue",
-        "QueryObservationPolicyValue",
-        "QueryObservationSettingsReport",
-        "ResourceRevision",
-        "RuntimeAuthenticationProviderStatus",
-        "RuntimeSettingsApplicationStatus",
-        "RuntimeSettingsEffect",
-        "RuntimeSettingsGroup",
-        "RuntimeSettingsOwnership",
-        "RuntimeSettingsReplicaStatus",
-        "RuntimeSettingsReport",
-        "RuntimeSettingsSource",
-        "RuntimeSettingsUpdateResponse"
+        "ApiErrorResponse"
       ],
       "response_schemas": {
-        "200": {
-          "application/json": {
-            "$ref": "#/components/schemas/RuntimeSettingsUpdateResponse"
-          }
-        },
-        "400": {
-          "application/json": {
-            "$ref": "#/components/schemas/ApiErrorResponse"
-          }
-        },
         "401": {
           "application/json": {
             "$ref": "#/components/schemas/ApiErrorResponse"
@@ -621,34 +569,20 @@
             "$ref": "#/components/schemas/ApiErrorResponse"
           }
         },
-        "412": {
-          "application/json": {
-            "$ref": "#/components/schemas/ApiErrorResponse"
-          }
-        },
-        "503": {
+        "409": {
           "application/json": {
             "$ref": "#/components/schemas/ApiErrorResponse"
           }
         }
       },
       "responses": {
-        "200": [
-          "application/json"
-        ],
-        "400": [
-          "application/json"
-        ],
         "401": [
           "application/json"
         ],
         "403": [
           "application/json"
         ],
-        "412": [
-          "application/json"
-        ],
-        "503": [
+        "409": [
           "application/json"
         ]
       },
@@ -669,37 +603,9 @@
       "request_schema_refs": [],
       "request_schemas": {},
       "response_schema_refs": [
-        "ApiErrorResponse",
-        "AuthenticationSettingsReport",
-        "AuthorizationSettingsReport",
-        "PaginationPolicyValue",
-        "PaginationSettingsReport",
-        "PrincipalID",
-        "QueryObservationCeilingsValue",
-        "QueryObservationPolicyValue",
-        "QueryObservationSettingsReport",
-        "ResourceRevision",
-        "RuntimeAuthenticationProviderStatus",
-        "RuntimeSettingsApplicationStatus",
-        "RuntimeSettingsEffect",
-        "RuntimeSettingsGroup",
-        "RuntimeSettingsOwnership",
-        "RuntimeSettingsReplicaStatus",
-        "RuntimeSettingsReport",
-        "RuntimeSettingsSource",
-        "RuntimeSettingsUpdateResponse"
+        "ApiErrorResponse"
       ],
       "response_schemas": {
-        "200": {
-          "application/json": {
-            "$ref": "#/components/schemas/RuntimeSettingsUpdateResponse"
-          }
-        },
-        "400": {
-          "application/json": {
-            "$ref": "#/components/schemas/ApiErrorResponse"
-          }
-        },
         "401": {
           "application/json": {
             "$ref": "#/components/schemas/ApiErrorResponse"
@@ -710,34 +616,20 @@
             "$ref": "#/components/schemas/ApiErrorResponse"
           }
         },
-        "412": {
-          "application/json": {
-            "$ref": "#/components/schemas/ApiErrorResponse"
-          }
-        },
-        "503": {
+        "409": {
           "application/json": {
             "$ref": "#/components/schemas/ApiErrorResponse"
           }
         }
       },
       "responses": {
-        "200": [
-          "application/json"
-        ],
-        "400": [
-          "application/json"
-        ],
         "401": [
           "application/json"
         ],
         "403": [
           "application/json"
         ],
-        "412": [
-          "application/json"
-        ],
-        "503": [
+        "409": [
           "application/json"
         ]
       },
@@ -766,37 +658,9 @@
         }
       },
       "response_schema_refs": [
-        "ApiErrorResponse",
-        "AuthenticationSettingsReport",
-        "AuthorizationSettingsReport",
-        "PaginationPolicyValue",
-        "PaginationSettingsReport",
-        "PrincipalID",
-        "QueryObservationCeilingsValue",
-        "QueryObservationPolicyValue",
-        "QueryObservationSettingsReport",
-        "ResourceRevision",
-        "RuntimeAuthenticationProviderStatus",
-        "RuntimeSettingsApplicationStatus",
-        "RuntimeSettingsEffect",
-        "RuntimeSettingsGroup",
-        "RuntimeSettingsOwnership",
-        "RuntimeSettingsReplicaStatus",
-        "RuntimeSettingsReport",
-        "RuntimeSettingsSource",
-        "RuntimeSettingsUpdateResponse"
+        "ApiErrorResponse"
       ],
       "response_schemas": {
-        "200": {
-          "application/json": {
-            "$ref": "#/components/schemas/RuntimeSettingsUpdateResponse"
-          }
-        },
-        "400": {
-          "application/json": {
-            "$ref": "#/components/schemas/ApiErrorResponse"
-          }
-        },
         "401": {
           "application/json": {
             "$ref": "#/components/schemas/ApiErrorResponse"
@@ -807,34 +671,20 @@
             "$ref": "#/components/schemas/ApiErrorResponse"
           }
         },
-        "412": {
-          "application/json": {
-            "$ref": "#/components/schemas/ApiErrorResponse"
-          }
-        },
-        "503": {
+        "409": {
           "application/json": {
             "$ref": "#/components/schemas/ApiErrorResponse"
           }
         }
       },
       "responses": {
-        "200": [
-          "application/json"
-        ],
-        "400": [
-          "application/json"
-        ],
         "401": [
           "application/json"
         ],
         "403": [
           "application/json"
         ],
-        "412": [
-          "application/json"
-        ],
-        "503": [
+        "409": [
           "application/json"
         ]
       },
@@ -921,8 +771,11 @@
       "request_schemas": {},
       "response_schema_refs": [
         "ApiErrorResponse",
+        "AuthenticationEndpoint",
         "AuthenticationSettingsReport",
+        "AuthorizationConnection",
         "AuthorizationSettingsReport",
+        "ClientPaginationConfig",
         "PaginationPolicyValue",
         "PaginationSettingsReport",
         "PrincipalID",
@@ -931,6 +784,7 @@
         "QueryObservationSettingsReport",
         "ResourceRevision",
         "RuntimeAuthenticationProviderStatus",
+        "RuntimePolicyReport",
         "RuntimeSettingsApplicationStatus",
         "RuntimeSettingsEffect",
         "RuntimeSettingsGroup",
@@ -1009,8 +863,11 @@
       },
       "response_schema_refs": [
         "ApiErrorResponse",
+        "AuthenticationEndpoint",
         "AuthenticationSettingsReport",
+        "AuthorizationConnection",
         "AuthorizationSettingsReport",
+        "ClientPaginationConfig",
         "PaginationPolicyValue",
         "PaginationSettingsReport",
         "PrincipalID",
@@ -1019,6 +876,7 @@
         "QueryObservationSettingsReport",
         "ResourceRevision",
         "RuntimeAuthenticationProviderStatus",
+        "RuntimePolicyReport",
         "RuntimeSettingsApplicationStatus",
         "RuntimeSettingsEffect",
         "RuntimeSettingsGroup",
@@ -1090,8 +948,11 @@
       "request_schemas": {},
       "response_schema_refs": [
         "ApiErrorResponse",
+        "AuthenticationEndpoint",
         "AuthenticationSettingsReport",
+        "AuthorizationConnection",
         "AuthorizationSettingsReport",
+        "ClientPaginationConfig",
         "PaginationPolicyValue",
         "PaginationSettingsReport",
         "PrincipalID",
@@ -1100,6 +961,7 @@
         "QueryObservationSettingsReport",
         "ResourceRevision",
         "RuntimeAuthenticationProviderStatus",
+        "RuntimePolicyReport",
         "RuntimeSettingsApplicationStatus",
         "RuntimeSettingsEffect",
         "RuntimeSettingsGroup",
@@ -1178,8 +1040,11 @@
       },
       "response_schema_refs": [
         "ApiErrorResponse",
+        "AuthenticationEndpoint",
         "AuthenticationSettingsReport",
+        "AuthorizationConnection",
         "AuthorizationSettingsReport",
+        "ClientPaginationConfig",
         "PaginationPolicyValue",
         "PaginationSettingsReport",
         "PrincipalID",
@@ -1188,6 +1053,7 @@
         "QueryObservationSettingsReport",
         "ResourceRevision",
         "RuntimeAuthenticationProviderStatus",
+        "RuntimePolicyReport",
         "RuntimeSettingsApplicationStatus",
         "RuntimeSettingsEffect",
         "RuntimeSettingsGroup",
@@ -1260,7 +1126,8 @@
         "RuntimeSettingsCatalogue",
         "RuntimeSettingsDescriptor",
         "RuntimeSettingsEffect",
-        "RuntimeSettingsGroup"
+        "RuntimeSettingsGroup",
+        "SecurityConfigurationCapabilities"
       ],
       "response_schemas": {
         "200": {
@@ -1287,6 +1154,408 @@
           "application/json"
         ],
         "403": [
+          "application/json"
+        ]
+      },
+      "security": [
+        {
+          "bearer_auth": []
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "operation_id": "postApiV1AdminRuntimeSettingsSecurityCandidates",
+      "parameters": [],
+      "path": "/api/v1/admin/runtime-settings/security-candidates",
+      "request_content": [
+        "application/json"
+      ],
+      "request_schema_refs": [
+        "AuthenticationEndpoint",
+        "AuthorizationConnection",
+        "BrowserProviderConfiguration",
+        "BrowserProviderKind",
+        "BrowserProviderRequest",
+        "DelegatedBearerPolicy",
+        "MembershipClaimSource",
+        "MembershipKeyMode",
+        "OAuthProfile",
+        "OAuthProviderDefinition",
+        "OAuthSubjectType",
+        "OidcProviderDefinition",
+        "OidcSigningAlgorithm",
+        "ProviderAdmission",
+        "ProviderClientAuthentication",
+        "ProviderCredentialInput",
+        "ProviderMembership",
+        "ResourceRevision",
+        "RuntimeAuthenticationProviderKind",
+        "RuntimeAuthenticationProviderRequest",
+        "RuntimeAuthorizationBackend",
+        "SecurityCandidateProviderRequest",
+        "SecurityCandidateRequest",
+        "SecurityConfigurationSource"
+      ],
+      "request_schemas": {
+        "application/json": {
+          "$ref": "#/components/schemas/SecurityCandidateRequest"
+        }
+      },
+      "response_schema_refs": [
+        "ApiErrorResponse",
+        "ResourceRevision",
+        "RuntimeSettingsGroup",
+        "SecurityCandidateCheck",
+        "SecurityCandidateProvider",
+        "SecurityCandidateReport",
+        "SecurityVerificationReceipt"
+      ],
+      "response_schemas": {
+        "201": {
+          "application/json": {
+            "$ref": "#/components/schemas/SecurityCandidateReport"
+          }
+        },
+        "400": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "401": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "403": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "412": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "429": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "503": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        }
+      },
+      "responses": {
+        "201": [
+          "application/json"
+        ],
+        "400": [
+          "application/json"
+        ],
+        "401": [
+          "application/json"
+        ],
+        "403": [
+          "application/json"
+        ],
+        "412": [
+          "application/json"
+        ],
+        "429": [
+          "application/json"
+        ],
+        "503": [
+          "application/json"
+        ]
+      },
+      "security": [
+        {
+          "bearer_auth": []
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "operation_id": "getApiV1AdminRuntimeSettingsSecurityCandidatesById",
+      "parameters": [
+        "path:id"
+      ],
+      "path": "/api/v1/admin/runtime-settings/security-candidates/{id}",
+      "request_content": [],
+      "request_schema_refs": [],
+      "request_schemas": {},
+      "response_schema_refs": [
+        "ApiErrorResponse",
+        "ResourceRevision",
+        "RuntimeSettingsGroup",
+        "SecurityCandidateCheck",
+        "SecurityCandidateProvider",
+        "SecurityCandidateReport",
+        "SecurityVerificationReceipt"
+      ],
+      "response_schemas": {
+        "200": {
+          "application/json": {
+            "$ref": "#/components/schemas/SecurityCandidateReport"
+          }
+        },
+        "404": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        }
+      },
+      "responses": {
+        "200": [
+          "application/json"
+        ],
+        "404": [
+          "application/json"
+        ]
+      },
+      "security": [
+        {
+          "bearer_auth": []
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "operation_id": "postApiV1AdminRuntimeSettingsSecurityCandidatesByIdActivate",
+      "parameters": [
+        "header:X-Hubuum-Credential-Approval",
+        "path:id"
+      ],
+      "path": "/api/v1/admin/runtime-settings/security-candidates/{id}/activate",
+      "request_content": [
+        "application/json"
+      ],
+      "request_schema_refs": [
+        "ResourceRevision",
+        "SecurityCandidateActivationRequest",
+        "SecurityVerificationReceipt"
+      ],
+      "request_schemas": {
+        "application/json": {
+          "$ref": "#/components/schemas/SecurityCandidateActivationRequest"
+        }
+      },
+      "response_schema_refs": [
+        "ApiErrorResponse",
+        "ResourceRevision",
+        "RuntimeSettingsGroup",
+        "SecurityCandidateActivated"
+      ],
+      "response_schemas": {
+        "200": {
+          "application/json": {
+            "$ref": "#/components/schemas/SecurityCandidateActivated"
+          }
+        },
+        "403": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "409": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "410": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "412": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        }
+      },
+      "responses": {
+        "200": [
+          "application/json"
+        ],
+        "403": [
+          "application/json"
+        ],
+        "409": [
+          "application/json"
+        ],
+        "410": [
+          "application/json"
+        ],
+        "412": [
+          "application/json"
+        ]
+      },
+      "security": [
+        {
+          "bearer_auth": []
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "operation_id": "postApiV1AdminRuntimeSettingsSecurityCandidatesByIdVerifyLdap",
+      "parameters": [
+        "path:id"
+      ],
+      "path": "/api/v1/admin/runtime-settings/security-candidates/{id}/verify-ldap",
+      "request_content": [
+        "application/json"
+      ],
+      "request_schema_refs": [
+        "SecurityCandidateLdapVerification"
+      ],
+      "request_schemas": {
+        "application/json": {
+          "$ref": "#/components/schemas/SecurityCandidateLdapVerification"
+        }
+      },
+      "response_schema_refs": [
+        "ApiErrorResponse",
+        "ResourceRevision",
+        "RuntimeSettingsGroup",
+        "SecurityCandidateCheck",
+        "SecurityCandidateGroupPreview",
+        "SecurityCandidateLdapVerificationResponse",
+        "SecurityCandidateProvider",
+        "SecurityCandidateReport",
+        "SecurityCandidateVerificationPreview",
+        "SecurityVerificationReceipt"
+      ],
+      "response_schemas": {
+        "200": {
+          "application/json": {
+            "$ref": "#/components/schemas/SecurityCandidateLdapVerificationResponse"
+          }
+        },
+        "401": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "409": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "410": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "429": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        }
+      },
+      "responses": {
+        "200": [
+          "application/json"
+        ],
+        "401": [
+          "application/json"
+        ],
+        "409": [
+          "application/json"
+        ],
+        "410": [
+          "application/json"
+        ],
+        "429": [
+          "application/json"
+        ]
+      },
+      "security": [
+        {
+          "bearer_auth": []
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "operation_id": "deleteApiV1AdminRuntimeSettingsByGroup",
+      "parameters": [
+        "path:group",
+        "query:expected_revision"
+      ],
+      "path": "/api/v1/admin/runtime-settings/{group}",
+      "request_content": [],
+      "request_schema_refs": [],
+      "request_schemas": {},
+      "response_schema_refs": [
+        "ApiErrorResponse",
+        "AuthenticationEndpoint",
+        "AuthenticationSettingsReport",
+        "AuthorizationConnection",
+        "AuthorizationSettingsReport",
+        "ClientPaginationConfig",
+        "PaginationPolicyValue",
+        "PaginationSettingsReport",
+        "PrincipalID",
+        "QueryObservationCeilingsValue",
+        "QueryObservationPolicyValue",
+        "QueryObservationSettingsReport",
+        "ResourceRevision",
+        "RuntimeAuthenticationProviderStatus",
+        "RuntimePolicyReport",
+        "RuntimeSettingsApplicationStatus",
+        "RuntimeSettingsEffect",
+        "RuntimeSettingsGroup",
+        "RuntimeSettingsOwnership",
+        "RuntimeSettingsReplicaStatus",
+        "RuntimeSettingsReport",
+        "RuntimeSettingsSource",
+        "RuntimeSettingsUpdateResponse"
+      ],
+      "response_schemas": {
+        "200": {
+          "application/json": {
+            "$ref": "#/components/schemas/RuntimeSettingsUpdateResponse"
+          }
+        },
+        "400": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "401": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "403": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "412": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        }
+      },
+      "responses": {
+        "200": [
+          "application/json"
+        ],
+        "400": [
+          "application/json"
+        ],
+        "401": [
+          "application/json"
+        ],
+        "403": [
+          "application/json"
+        ],
+        "412": [
           "application/json"
         ]
       },
@@ -1373,8 +1642,11 @@
       },
       "response_schema_refs": [
         "ApiErrorResponse",
+        "AuthenticationEndpoint",
         "AuthenticationSettingsReport",
+        "AuthorizationConnection",
         "AuthorizationSettingsReport",
+        "ClientPaginationConfig",
         "PaginationPolicyValue",
         "PaginationSettingsReport",
         "PrincipalID",
@@ -1383,6 +1655,7 @@
         "QueryObservationSettingsReport",
         "ResourceRevision",
         "RuntimeAuthenticationProviderStatus",
+        "RuntimePolicyReport",
         "RuntimeSettingsApplicationStatus",
         "RuntimeSettingsEffect",
         "RuntimeSettingsGroup",
@@ -1439,6 +1712,782 @@
       "security": [
         {
           "bearer_auth": []
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "operation_id": "getApiV1AuthCallbacksByProviderId",
+      "parameters": [
+        "path:provider_id",
+        "query:code",
+        "query:error",
+        "query:iss",
+        "query:state"
+      ],
+      "path": "/api/v1/auth/callbacks/{provider_id}",
+      "request_content": [],
+      "request_schema_refs": [],
+      "request_schemas": {},
+      "response_schema_refs": [],
+      "response_schemas": {
+        "303": {},
+        "401": {}
+      },
+      "responses": {
+        "303": [],
+        "401": []
+      },
+      "security": []
+    },
+    {
+      "method": "POST",
+      "operation_id": "postApiV1AuthInteractions",
+      "parameters": [],
+      "path": "/api/v1/auth/interactions",
+      "request_content": [
+        "application/json"
+      ],
+      "request_schema_refs": [
+        "AuthenticationPurpose",
+        "ClassKey",
+        "CollectionID",
+        "CollectionKey",
+        "ComputedResultType",
+        "CredentialOperation",
+        "EventDeliveryPolicy",
+        "EventSinkKey",
+        "EventSinkKind",
+        "ExportContentType",
+        "ExportInclude",
+        "ExportIncludeRelatedDirection",
+        "ExportIncludeRelatedObject",
+        "ExportIncludeRelatedSort",
+        "ExportLimits",
+        "ExportMissingDataPolicy",
+        "ExportRelationContext",
+        "ExportScopeKind",
+        "ExportTemplateKind",
+        "GroupKey",
+        "HubuumClassID",
+        "HubuumObjectID",
+        "IdentityScopeKey",
+        "ImportAtomicity",
+        "ImportClassInput",
+        "ImportClassRelationInput",
+        "ImportCollectionInput",
+        "ImportCollectionPermissionInput",
+        "ImportCollisionPolicy",
+        "ImportComputedFieldInput",
+        "ImportComputedFieldVisibility",
+        "ImportEventSinkInput",
+        "ImportEventSubscriptionInput",
+        "ImportExportTemplateInput",
+        "ImportGraph",
+        "ImportGroupInput",
+        "ImportGroupMembershipInput",
+        "ImportIdentityScopeInput",
+        "ImportMembershipSourceInput",
+        "ImportMode",
+        "ImportObjectInput",
+        "ImportObjectRelationInput",
+        "ImportPermissionPolicy",
+        "ImportPrincipalInput",
+        "ImportPrincipalSubtype",
+        "ImportRemoteTargetInput",
+        "ImportRequest",
+        "ImportSchemaActivation",
+        "ImportWriteCondition",
+        "InteractionBeginRequest",
+        "InteractionDelivery",
+        "NewTokenRequest",
+        "NewUser",
+        "ObjectKey",
+        "ObjectRelationLimit",
+        "PasswordInteractionMode",
+        "Permissions",
+        "PrincipalID",
+        "PrincipalKey",
+        "RelationLabel",
+        "RemoteAuthConfig",
+        "RemoteHttpMethod",
+        "RemoteTargetSubjectType",
+        "RenewTokenRequest",
+        "ResourceRevision",
+        "RestoreConfirmRequest",
+        "RestoreJobID",
+        "RestoreTimestamps",
+        "RuntimeSettingsGroup",
+        "SchemaActivationPolicy",
+        "SchemaRevision",
+        "TaskID",
+        "TokenID",
+        "TokenResourceScope",
+        "TokenScopeDetails",
+        "UpdateUser",
+        "UserID"
+      ],
+      "request_schemas": {
+        "application/json": {
+          "$ref": "#/components/schemas/InteractionBeginRequest"
+        }
+      },
+      "response_schema_refs": [
+        "ApiErrorResponse",
+        "InteractionBegun",
+        "InteractionNext",
+        "InteractionSecret"
+      ],
+      "response_schemas": {
+        "201": {
+          "application/json": {
+            "$ref": "#/components/schemas/InteractionBegun"
+          }
+        },
+        "400": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "401": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "403": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "422": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "429": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "503": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        }
+      },
+      "responses": {
+        "201": [
+          "application/json"
+        ],
+        "400": [
+          "application/json"
+        ],
+        "401": [
+          "application/json"
+        ],
+        "403": [
+          "application/json"
+        ],
+        "422": [
+          "application/json"
+        ],
+        "429": [
+          "application/json"
+        ],
+        "503": [
+          "application/json"
+        ]
+      },
+      "security": [
+        {},
+        {
+          "bearer_auth": []
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "operation_id": "getApiV1AuthInteractionsBrowser",
+      "parameters": [],
+      "path": "/api/v1/auth/interactions/browser",
+      "request_content": [],
+      "request_schema_refs": [],
+      "request_schemas": {},
+      "response_schema_refs": [],
+      "response_schemas": {
+        "200": {
+          "text/html": {
+            "type": "string"
+          }
+        },
+        "422": {}
+      },
+      "responses": {
+        "200": [
+          "text/html"
+        ],
+        "422": []
+      },
+      "security": []
+    },
+    {
+      "method": "POST",
+      "operation_id": "postApiV1AuthInteractionsBrowser",
+      "parameters": [],
+      "path": "/api/v1/auth/interactions/browser",
+      "request_content": [
+        "application/x-www-form-urlencoded"
+      ],
+      "request_schema_refs": [
+        "CodeForm"
+      ],
+      "request_schemas": {
+        "application/x-www-form-urlencoded": {
+          "$ref": "#/components/schemas/CodeForm"
+        }
+      },
+      "response_schema_refs": [],
+      "response_schemas": {
+        "303": {},
+        "401": {}
+      },
+      "responses": {
+        "303": [],
+        "401": []
+      },
+      "security": []
+    },
+    {
+      "method": "GET",
+      "operation_id": "getApiV1AuthInteractionsBrowserById",
+      "parameters": [
+        "path:id"
+      ],
+      "path": "/api/v1/auth/interactions/browser/{id}",
+      "request_content": [],
+      "request_schema_refs": [],
+      "request_schemas": {},
+      "response_schema_refs": [],
+      "response_schemas": {
+        "200": {
+          "text/html": {
+            "type": "string"
+          }
+        },
+        "401": {}
+      },
+      "responses": {
+        "200": [
+          "text/html"
+        ],
+        "401": []
+      },
+      "security": []
+    },
+    {
+      "method": "POST",
+      "operation_id": "postApiV1AuthInteractionsBrowserByIdCredentials",
+      "parameters": [
+        "path:id"
+      ],
+      "path": "/api/v1/auth/interactions/browser/{id}/credentials",
+      "request_content": [
+        "application/x-www-form-urlencoded"
+      ],
+      "request_schema_refs": [
+        "CredentialsForm"
+      ],
+      "request_schemas": {
+        "application/x-www-form-urlencoded": {
+          "$ref": "#/components/schemas/CredentialsForm"
+        }
+      },
+      "response_schema_refs": [],
+      "response_schemas": {
+        "303": {},
+        "401": {}
+      },
+      "responses": {
+        "303": [],
+        "401": []
+      },
+      "security": []
+    },
+    {
+      "method": "POST",
+      "operation_id": "postApiV1AuthInteractionsBrowserByIdDecision",
+      "parameters": [
+        "path:id"
+      ],
+      "path": "/api/v1/auth/interactions/browser/{id}/decision",
+      "request_content": [
+        "application/x-www-form-urlencoded"
+      ],
+      "request_schema_refs": [
+        "Decision",
+        "DecisionForm"
+      ],
+      "request_schemas": {
+        "application/x-www-form-urlencoded": {
+          "$ref": "#/components/schemas/DecisionForm"
+        }
+      },
+      "response_schema_refs": [],
+      "response_schemas": {
+        "200": {
+          "text/html": {
+            "type": "string"
+          }
+        },
+        "303": {},
+        "401": {}
+      },
+      "responses": {
+        "200": [
+          "text/html"
+        ],
+        "303": [],
+        "401": []
+      },
+      "security": []
+    },
+    {
+      "method": "POST",
+      "operation_id": "postApiV1AuthInteractionsBrowserByIdProvider",
+      "parameters": [
+        "path:id"
+      ],
+      "path": "/api/v1/auth/interactions/browser/{id}/provider",
+      "request_content": [
+        "application/x-www-form-urlencoded"
+      ],
+      "request_schema_refs": [
+        "ProviderForm"
+      ],
+      "request_schemas": {
+        "application/x-www-form-urlencoded": {
+          "$ref": "#/components/schemas/ProviderForm"
+        }
+      },
+      "response_schema_refs": [],
+      "response_schemas": {
+        "200": {
+          "text/html": {
+            "type": "string"
+          }
+        },
+        "401": {}
+      },
+      "responses": {
+        "200": [
+          "text/html"
+        ],
+        "401": []
+      },
+      "security": []
+    },
+    {
+      "method": "POST",
+      "operation_id": "postApiV1AuthInteractionsByIdCancel",
+      "parameters": [
+        "path:id"
+      ],
+      "path": "/api/v1/auth/interactions/{id}/cancel",
+      "request_content": [
+        "application/json"
+      ],
+      "request_schema_refs": [
+        "InteractionClientRequest"
+      ],
+      "request_schemas": {
+        "application/json": {
+          "$ref": "#/components/schemas/InteractionClientRequest"
+        }
+      },
+      "response_schema_refs": [
+        "ApiErrorResponse"
+      ],
+      "response_schemas": {
+        "204": {},
+        "401": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "403": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "409": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "410": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "429": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        }
+      },
+      "responses": {
+        "204": [],
+        "401": [
+          "application/json"
+        ],
+        "403": [
+          "application/json"
+        ],
+        "409": [
+          "application/json"
+        ],
+        "410": [
+          "application/json"
+        ],
+        "429": [
+          "application/json"
+        ]
+      },
+      "security": [
+        {
+          "interaction_secret": []
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "operation_id": "postApiV1AuthInteractionsByIdComplete",
+      "parameters": [
+        "path:id"
+      ],
+      "path": "/api/v1/auth/interactions/{id}/complete",
+      "request_content": [
+        "application/json"
+      ],
+      "request_schema_refs": [
+        "InteractionClientRequest"
+      ],
+      "request_schemas": {
+        "application/json": {
+          "$ref": "#/components/schemas/InteractionClientRequest"
+        }
+      },
+      "response_schema_refs": [
+        "ApiErrorResponse",
+        "CredentialApprovalRecord",
+        "CredentialApprovalResponse",
+        "CredentialApprovalSecret",
+        "InteractionCompleted",
+        "PrincipalID",
+        "RefreshToken",
+        "ResourceRevision",
+        "RestoreJobID",
+        "RuntimeSettingsGroup",
+        "SecurityCandidateCheck",
+        "SecurityCandidateGroupPreview",
+        "SecurityCandidateLdapVerificationResponse",
+        "SecurityCandidateProvider",
+        "SecurityCandidateReport",
+        "SecurityCandidateVerificationPreview",
+        "SecurityVerificationReceipt",
+        "SessionResponse",
+        "TokenID"
+      ],
+      "response_schemas": {
+        "200": {
+          "application/json": {
+            "$ref": "#/components/schemas/InteractionCompleted"
+          }
+        },
+        "401": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "403": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "409": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "410": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "429": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        }
+      },
+      "responses": {
+        "200": [
+          "application/json"
+        ],
+        "401": [
+          "application/json"
+        ],
+        "403": [
+          "application/json"
+        ],
+        "409": [
+          "application/json"
+        ],
+        "410": [
+          "application/json"
+        ],
+        "429": [
+          "application/json"
+        ]
+      },
+      "security": [
+        {
+          "interaction_secret": []
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "operation_id": "postApiV1AuthInteractionsByIdCredentials",
+      "parameters": [
+        "path:id"
+      ],
+      "path": "/api/v1/auth/interactions/{id}/credentials",
+      "request_content": [
+        "application/json"
+      ],
+      "request_schema_refs": [
+        "InteractionCredentialsRequest"
+      ],
+      "request_schemas": {
+        "application/json": {
+          "$ref": "#/components/schemas/InteractionCredentialsRequest"
+        }
+      },
+      "response_schema_refs": [
+        "ApiErrorResponse",
+        "InteractionStatus",
+        "InteractionStatusState"
+      ],
+      "response_schemas": {
+        "200": {
+          "application/json": {
+            "$ref": "#/components/schemas/InteractionStatus"
+          }
+        },
+        "400": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "401": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "403": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "409": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "410": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "429": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "503": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        }
+      },
+      "responses": {
+        "200": [
+          "application/json"
+        ],
+        "400": [
+          "application/json"
+        ],
+        "401": [
+          "application/json"
+        ],
+        "403": [
+          "application/json"
+        ],
+        "409": [
+          "application/json"
+        ],
+        "410": [
+          "application/json"
+        ],
+        "429": [
+          "application/json"
+        ],
+        "503": [
+          "application/json"
+        ]
+      },
+      "security": [
+        {
+          "interaction_secret": []
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "operation_id": "postApiV1AuthInteractionsByIdIssuedSessionRevoke",
+      "parameters": [
+        "path:id"
+      ],
+      "path": "/api/v1/auth/interactions/{id}/issued-session/revoke",
+      "request_content": [
+        "application/json"
+      ],
+      "request_schema_refs": [
+        "InteractionClientRequest"
+      ],
+      "request_schemas": {
+        "application/json": {
+          "$ref": "#/components/schemas/InteractionClientRequest"
+        }
+      },
+      "response_schema_refs": [
+        "ApiErrorResponse"
+      ],
+      "response_schemas": {
+        "204": {},
+        "401": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "409": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "429": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        }
+      },
+      "responses": {
+        "204": [],
+        "401": [
+          "application/json"
+        ],
+        "409": [
+          "application/json"
+        ],
+        "429": [
+          "application/json"
+        ]
+      },
+      "security": [
+        {
+          "interaction_secret": []
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "operation_id": "postApiV1AuthInteractionsByIdStatus",
+      "parameters": [
+        "path:id"
+      ],
+      "path": "/api/v1/auth/interactions/{id}/status",
+      "request_content": [
+        "application/json"
+      ],
+      "request_schema_refs": [
+        "InteractionClientRequest"
+      ],
+      "request_schemas": {
+        "application/json": {
+          "$ref": "#/components/schemas/InteractionClientRequest"
+        }
+      },
+      "response_schema_refs": [
+        "ApiErrorResponse",
+        "InteractionStatus",
+        "InteractionStatusState"
+      ],
+      "response_schemas": {
+        "200": {
+          "application/json": {
+            "$ref": "#/components/schemas/InteractionStatus"
+          }
+        },
+        "401": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "403": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "409": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "410": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "429": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        }
+      },
+      "responses": {
+        "200": [
+          "application/json"
+        ],
+        "401": [
+          "application/json"
+        ],
+        "403": [
+          "application/json"
+        ],
+        "409": [
+          "application/json"
+        ],
+        "410": [
+          "application/json"
+        ],
+        "429": [
+          "application/json"
+        ]
+      },
+      "security": [
+        {
+          "interaction_secret": []
         }
       ]
     },
@@ -1702,6 +2751,51 @@
           "bearer_auth": []
         }
       ]
+    },
+    {
+      "method": "GET",
+      "operation_id": "getApiV1AuthMethods",
+      "parameters": [],
+      "path": "/api/v1/auth/methods",
+      "request_content": [],
+      "request_schema_refs": [],
+      "request_schemas": {},
+      "response_schema_refs": [
+        "ApiErrorResponse",
+        "AuthenticationMethod",
+        "AuthenticationMethods",
+        "PasswordInteractionMode",
+        "PasswordProviderKind"
+      ],
+      "response_schemas": {
+        "200": {
+          "application/json": {
+            "$ref": "#/components/schemas/AuthenticationMethods"
+          }
+        },
+        "429": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
+        "503": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        }
+      },
+      "responses": {
+        "200": [
+          "application/json"
+        ],
+        "429": [
+          "application/json"
+        ],
+        "503": [
+          "application/json"
+        ]
+      },
+      "security": []
     },
     {
       "method": "GET",
@@ -2139,6 +3233,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -2203,6 +3300,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -2255,6 +3355,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -2304,6 +3407,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -2381,6 +3487,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -2527,6 +3636,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -2601,6 +3713,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -2682,6 +3797,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -2735,6 +3853,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -2800,6 +3921,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -2877,6 +4001,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -3000,6 +4127,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -3063,6 +4193,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -3130,6 +4263,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -3195,6 +4331,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -3253,6 +4392,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -3317,6 +4459,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -3378,6 +4523,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -3444,6 +4592,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -3488,6 +4639,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -3537,6 +4691,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -3606,6 +4763,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -3680,6 +4840,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -3745,6 +4908,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -4629,6 +5795,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -4842,6 +6011,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -4909,6 +6081,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -4974,6 +6149,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -5032,6 +6210,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -5479,6 +6660,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -5540,6 +6724,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -5606,6 +6793,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -5675,6 +6865,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -5897,6 +7090,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -5949,6 +7145,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -7159,6 +8358,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -7211,6 +8413,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -7279,6 +8484,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -7324,6 +8532,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -7381,6 +8592,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -7450,6 +8664,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -7573,6 +8790,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -8248,6 +9468,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -8356,6 +9579,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -8405,6 +9631,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -8473,6 +9702,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -8525,6 +9757,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -8577,6 +9812,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -9576,6 +10814,9 @@
       "security": [
         {
           "bearer_auth": []
+        },
+        {
+          "delegated_keycloak": []
         }
       ]
     },
@@ -12250,6 +13491,7 @@
         "RestoreConfirmRequest",
         "RestoreJobID",
         "RestoreTimestamps",
+        "RuntimeSettingsGroup",
         "SchemaActivationPolicy",
         "SchemaRevision",
         "TaskID",
@@ -12788,6 +14030,11 @@
             "$ref": "#/components/schemas/ApiErrorResponse"
           }
         },
+        "403": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
         "404": {
           "application/json": {
             "$ref": "#/components/schemas/ApiErrorResponse"
@@ -12799,6 +14046,9 @@
           "application/json"
         ],
         "401": [
+          "application/json"
+        ],
+        "403": [
           "application/json"
         ],
         "404": [
@@ -12885,6 +14135,11 @@
             "$ref": "#/components/schemas/ApiErrorResponse"
           }
         },
+        "403": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
+        },
         "404": {
           "application/json": {
             "$ref": "#/components/schemas/ApiErrorResponse"
@@ -12896,6 +14151,9 @@
           "application/json"
         ],
         "401": [
+          "application/json"
+        ],
+        "403": [
           "application/json"
         ],
         "404": [
@@ -15424,6 +16682,11 @@
           "application/json": {
             "$ref": "#/components/schemas/ApiErrorResponse"
           }
+        },
+        "503": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
         }
       },
       "responses": {
@@ -15443,6 +16706,9 @@
           "application/json"
         ],
         "429": [
+          "application/json"
+        ],
+        "503": [
           "application/json"
         ]
       },
@@ -16847,6 +18113,11 @@
           "application/json": {
             "$ref": "#/components/schemas/ApiErrorResponse"
           }
+        },
+        "429": {
+          "application/json": {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          }
         }
       },
       "responses": {
@@ -16863,6 +18134,9 @@
           "application/json"
         ],
         "413": [
+          "application/json"
+        ],
+        "429": [
           "application/json"
         ]
       },
@@ -18214,15 +19488,20 @@
       "security": []
     }
   ],
-  "path_count": 189,
-  "schema_count": 431,
+  "path_count": 206,
+  "schema_count": 485,
   "schema_names": [
     "AddOperation",
     "ApiErrorResponse",
     "AuthProvidersResponse",
     "AuthenticationConfig",
+    "AuthenticationEndpoint",
+    "AuthenticationMethod",
+    "AuthenticationMethods",
+    "AuthenticationPurpose",
     "AuthenticationSettingsReport",
     "AuthenticationSettingsRequest",
+    "AuthorizationConnection",
     "AuthorizationSettingsReport",
     "AuthorizationSettingsRequest",
     "BackupConfig",
@@ -18232,6 +19511,10 @@
     "BackupRequest",
     "BackupState",
     "BackupTaskDetails",
+    "BrowserProviderConfiguration",
+    "BrowserProviderKind",
+    "BrowserProviderRequest",
+    "BrowserSettings",
     "ClassComputationState",
     "ClassFieldInventory",
     "ClassKey",
@@ -18241,6 +19524,7 @@
     "ClientAuthenticationConfig",
     "ClientConfig",
     "ClientPaginationConfig",
+    "CodeForm",
     "Collection",
     "CollectionEventSink",
     "CollectionHistory",
@@ -18270,9 +19554,13 @@
     "CredentialCreationResponse",
     "CredentialOperation",
     "CredentialSourceResponse",
+    "CredentialsForm",
     "CurrentTokenMetadata",
     "DatabaseConfig",
     "DbStateResponse",
+    "Decision",
+    "DecisionForm",
+    "DelegatedBearerPolicy",
     "DiscoveredField",
     "EffectiveGroupPermission",
     "EventConfig",
@@ -18400,6 +19688,16 @@
     "ImportTaskDetails",
     "ImportTaskResultResponse",
     "ImportWriteCondition",
+    "InteractionBeginRequest",
+    "InteractionBegun",
+    "InteractionClientRequest",
+    "InteractionCompleted",
+    "InteractionCredentialsRequest",
+    "InteractionDelivery",
+    "InteractionNext",
+    "InteractionSecret",
+    "InteractionStatus",
+    "InteractionStatusState",
     "LoginRateLimitConfig",
     "LoginRateLimitConfigResponse",
     "LoginRateLimitEntryResponse",
@@ -18408,6 +19706,8 @@
     "LoginUser",
     "LogoutTokenRequest",
     "MeResponse",
+    "MembershipClaimSource",
+    "MembershipKeyMode",
     "MembershipPrincipalResponse",
     "MessageResponse",
     "MoveOperation",
@@ -18427,6 +19727,9 @@
     "NewServiceAccount",
     "NewTokenRequest",
     "NewUser",
+    "OAuthProfile",
+    "OAuthProviderDefinition",
+    "OAuthSubjectType",
     "ObjectAggregateDimensionValue",
     "ObjectAggregateMeasureOperation",
     "ObjectAggregateMeasureState",
@@ -18439,10 +19742,14 @@
     "ObjectRelationLimit",
     "ObjectSchemaEvidence",
     "ObjectsByClass",
+    "OidcProviderDefinition",
+    "OidcSigningAlgorithm",
     "PaginationConfig",
     "PaginationPolicyValue",
     "PaginationSettingsReport",
     "PaginationSettingsRequest",
+    "PasswordInteractionMode",
+    "PasswordProviderKind",
     "PatchOperation",
     "Permission",
     "PermissionConfig",
@@ -18464,6 +19771,11 @@
     "Provenance",
     "ProvenanceActor",
     "ProvenancePrincipal",
+    "ProviderAdmission",
+    "ProviderClientAuthentication",
+    "ProviderCredentialInput",
+    "ProviderForm",
+    "ProviderMembership",
     "QueryObservationCeilingsValue",
     "QueryObservationConfig",
     "QueryObservationPolicyValue",
@@ -18521,11 +19833,13 @@
     "RetainedBackupDetails",
     "RetainedExportDetails",
     "RetainedImportDetails",
+    "ReturnRegistration",
     "RunningConfig",
     "RuntimeAuthenticationProviderKind",
     "RuntimeAuthenticationProviderRequest",
     "RuntimeAuthenticationProviderStatus",
     "RuntimeAuthorizationBackend",
+    "RuntimePolicyReport",
     "RuntimeSettingsApplicationStatus",
     "RuntimeSettingsCatalogue",
     "RuntimeSettingsChangeActor",
@@ -18579,6 +19893,20 @@
     "SearchHydrationResponse",
     "SecretSourceConfig",
     "SecretStatus",
+    "SecurityCandidateActivated",
+    "SecurityCandidateActivationRequest",
+    "SecurityCandidateCheck",
+    "SecurityCandidateGroupPreview",
+    "SecurityCandidateLdapVerification",
+    "SecurityCandidateLdapVerificationResponse",
+    "SecurityCandidateProvider",
+    "SecurityCandidateProviderRequest",
+    "SecurityCandidateReport",
+    "SecurityCandidateRequest",
+    "SecurityCandidateVerificationPreview",
+    "SecurityConfigurationCapabilities",
+    "SecurityConfigurationSource",
+    "SecurityVerificationReceipt",
     "ServerConfig",
     "ServiceAccountPointResponse",
     "ServiceAccountResponse",
@@ -18712,6 +20040,9 @@
             "null"
           ]
         },
+        "browser": {
+          "$ref": "#/components/schemas/BrowserSettings"
+        },
         "credential_activity_enabled": {
           "type": "boolean"
         },
@@ -18791,6 +20122,7 @@
       "required": [
         "active_token_hash_key_id",
         "admin_groupname",
+        "browser",
         "credential_activity_enabled",
         "credential_activity_retention_days",
         "credential_activity_source_cap",
@@ -18813,6 +20145,70 @@
         "token_retention_purge_interval_seconds"
       ],
       "type": "object"
+    },
+    "AuthenticationEndpoint": {
+      "format": "uri",
+      "maxLength": 2048,
+      "type": "string"
+    },
+    "AuthenticationMethod": {
+      "properties": {
+        "browser_available": {
+          "type": "boolean"
+        },
+        "fresh_authentication": {
+          "type": "boolean"
+        },
+        "interaction": {
+          "$ref": "#/components/schemas/PasswordInteractionMode"
+        },
+        "kind": {
+          "$ref": "#/components/schemas/PasswordProviderKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "provider_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "browser_available",
+        "fresh_authentication",
+        "interaction",
+        "kind",
+        "name",
+        "provider_id"
+      ],
+      "type": "object"
+    },
+    "AuthenticationMethods": {
+      "properties": {
+        "interaction_version": {
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "methods": {
+          "items": {
+            "$ref": "#/components/schemas/AuthenticationMethod"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "interaction_version",
+        "methods"
+      ],
+      "type": "object"
+    },
+    "AuthenticationPurpose": {
+      "enum": [
+        "login",
+        "credential_approval",
+        "provider_verification"
+      ],
+      "type": "string"
     },
     "AuthenticationSettingsReport": {
       "allOf": [
@@ -18854,6 +20250,33 @@
       ],
       "type": "object"
     },
+    "AuthorizationConnection": {
+      "properties": {
+        "connect_timeout_ms": {
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "request_timeout_ms": {
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "trust_profile_id": {
+          "type": "string"
+        },
+        "url": {
+          "$ref": "#/components/schemas/AuthenticationEndpoint"
+        }
+      },
+      "required": [
+        "connect_timeout_ms",
+        "request_timeout_ms",
+        "trust_profile_id",
+        "url"
+      ],
+      "type": "object"
+    },
     "AuthorizationSettingsReport": {
       "allOf": [
         {
@@ -18874,6 +20297,16 @@
               "type": [
                 "string",
                 "null"
+              ]
+            },
+            "runtime_connection": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AuthorizationConnection"
+                },
+                {
+                  "type": "null"
+                }
               ]
             }
           },
@@ -19066,6 +20499,121 @@
         "output_available",
         "output_expired",
         "output_url"
+      ],
+      "type": "object"
+    },
+    "BrowserProviderConfiguration": {
+      "oneOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/OidcProviderDefinition"
+            },
+            {
+              "properties": {
+                "credential": {
+                  "$ref": "#/components/schemas/ProviderCredentialInput"
+                }
+              },
+              "required": [
+                "credential"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/OAuthProviderDefinition"
+            },
+            {
+              "properties": {
+                "credential": {
+                  "$ref": "#/components/schemas/ProviderCredentialInput"
+                }
+              },
+              "required": [
+                "credential"
+              ],
+              "type": "object"
+            }
+          ]
+        }
+      ]
+    },
+    "BrowserProviderKind": {
+      "enum": [
+        "oidc",
+        "oauth"
+      ],
+      "type": "string"
+    },
+    "BrowserProviderRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "adopt_deployment": {
+          "type": "boolean"
+        },
+        "configuration": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/BrowserProviderConfiguration"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "kind": {
+          "$ref": "#/components/schemas/BrowserProviderKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "provider_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "$ref": "#/components/schemas/SecurityConfigurationSource"
+        }
+      },
+      "required": [
+        "enabled",
+        "kind",
+        "name",
+        "source"
+      ],
+      "type": "object"
+    },
+    "BrowserSettings": {
+      "properties": {
+        "allow_loopback_http": {
+          "type": "boolean"
+        },
+        "origin": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "return_targets": {
+          "items": {
+            "$ref": "#/components/schemas/ReturnRegistration"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "allow_loopback_http",
+        "return_targets"
       ],
       "type": "object"
     },
@@ -19302,6 +20850,22 @@
       "required": [
         "default_page_limit",
         "max_page_limit"
+      ],
+      "type": "object"
+    },
+    "CodeForm": {
+      "additionalProperties": false,
+      "properties": {
+        "csrf": {
+          "type": "string"
+        },
+        "user_code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "csrf",
+        "user_code"
       ],
       "type": "object"
     },
@@ -20030,6 +21594,13 @@
             }
           ]
         },
+        "security_candidate_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "target_id": {
           "oneOf": [
             {
@@ -20131,6 +21702,33 @@
     },
     "CredentialOperation": {
       "oneOf": [
+        {
+          "properties": {
+            "candidate_id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "expected_revision": {
+              "$ref": "#/components/schemas/ResourceRevision"
+            },
+            "group": {
+              "$ref": "#/components/schemas/RuntimeSettingsGroup"
+            },
+            "kind": {
+              "enum": [
+                "activate_security_candidate"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "candidate_id",
+            "expected_revision",
+            "group",
+            "kind"
+          ],
+          "type": "object"
+        },
         {
           "properties": {
             "import": {
@@ -20285,6 +21883,27 @@
         "address_method",
         "first_seen",
         "last_seen"
+      ],
+      "type": "object"
+    },
+    "CredentialsForm": {
+      "additionalProperties": false,
+      "properties": {
+        "csrf": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "csrf",
+        "name",
+        "password"
       ],
       "type": "object"
     },
@@ -20513,6 +22132,48 @@
         "max_connections",
         "pending_acquisitions",
         "total_connections"
+      ],
+      "type": "object"
+    },
+    "Decision": {
+      "enum": [
+        "approve",
+        "deny"
+      ],
+      "type": "string"
+    },
+    "DecisionForm": {
+      "additionalProperties": false,
+      "properties": {
+        "csrf": {
+          "type": "string"
+        },
+        "decision": {
+          "$ref": "#/components/schemas/Decision"
+        }
+      },
+      "required": [
+        "csrf",
+        "decision"
+      ],
+      "type": "object"
+    },
+    "DelegatedBearerPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_client_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "audience": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "allowed_client_ids",
+        "audience"
       ],
       "type": "object"
     },
@@ -26241,6 +27902,251 @@
         }
       ]
     },
+    "InteractionBeginRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "candidate_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "client_id": {
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+          "type": "string"
+        },
+        "delivery": {
+          "$ref": "#/components/schemas/InteractionDelivery"
+        },
+        "interaction_mode": {
+          "$ref": "#/components/schemas/PasswordInteractionMode"
+        },
+        "operation": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/CredentialOperation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider_id": {
+          "pattern": "^(local|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+          "type": "string"
+        },
+        "purpose": {
+          "$ref": "#/components/schemas/AuthenticationPurpose"
+        },
+        "return_nonce": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "return_target_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "client_id",
+        "delivery",
+        "provider_id",
+        "purpose"
+      ],
+      "type": "object"
+    },
+    "InteractionBegun": {
+      "properties": {
+        "expires_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "interaction_version": {
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "interval_seconds": {
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "next": {
+          "$ref": "#/components/schemas/InteractionNext"
+        },
+        "redemption_secret": {
+          "$ref": "#/components/schemas/InteractionSecret"
+        }
+      },
+      "required": [
+        "expires_at",
+        "id",
+        "interaction_version",
+        "interval_seconds",
+        "next",
+        "redemption_secret"
+      ],
+      "type": "object"
+    },
+    "InteractionClientRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "client_id": {
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "client_id"
+      ],
+      "type": "object"
+    },
+    "InteractionCompleted": {
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/SessionResponse"
+        },
+        {
+          "$ref": "#/components/schemas/CredentialApprovalResponse"
+        },
+        {
+          "$ref": "#/components/schemas/SecurityCandidateLdapVerificationResponse"
+        }
+      ]
+    },
+    "InteractionCredentialsRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "client_id": {
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 255,
+          "minLength": 1,
+          "type": "string"
+        },
+        "password": {
+          "maxLength": 4096,
+          "minLength": 1,
+          "type": "string",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "client_id",
+        "name",
+        "password"
+      ],
+      "type": "object"
+    },
+    "InteractionDelivery": {
+      "enum": [
+        "poll",
+        "bff"
+      ],
+      "type": "string"
+    },
+    "InteractionNext": {
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "enum": [
+                "credentials"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "enum": [
+                "browser"
+              ],
+              "type": "string"
+            },
+            "user_code": {
+              "type": "string"
+            },
+            "verification_uri": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "user_code",
+            "verification_uri"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "InteractionSecret": {
+      "pattern": "^hai1\\.[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "InteractionStatus": {
+      "properties": {
+        "approval_id": {
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "expires_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "session_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "$ref": "#/components/schemas/InteractionStatusState"
+        }
+      },
+      "required": [
+        "expires_at",
+        "id",
+        "state"
+      ],
+      "type": "object"
+    },
+    "InteractionStatusState": {
+      "enum": [
+        "pending",
+        "ready",
+        "denied",
+        "expired",
+        "cancelled",
+        "consumed",
+        "failed"
+      ],
+      "type": "string"
+    },
     "LoginRateLimitConfig": {
       "properties": {
         "backend": {
@@ -26526,6 +28432,21 @@
         "token"
       ],
       "type": "object"
+    },
+    "MembershipClaimSource": {
+      "enum": [
+        "id_token",
+        "userinfo",
+        "profile"
+      ],
+      "type": "string"
+    },
+    "MembershipKeyMode": {
+      "enum": [
+        "full_path",
+        "immutable_id"
+      ],
+      "type": "string"
     },
     "MembershipPrincipalResponse": {
       "properties": {
@@ -27239,6 +29160,84 @@
       ],
       "type": "object"
     },
+    "OAuthProfile": {
+      "enum": [
+        "github",
+        "json_user"
+      ],
+      "type": "string"
+    },
+    "OAuthProviderDefinition": {
+      "properties": {
+        "admission": {
+          "$ref": "#/components/schemas/ProviderAdmission"
+        },
+        "authorization_endpoint": {
+          "$ref": "#/components/schemas/AuthenticationEndpoint"
+        },
+        "client_authentication": {
+          "$ref": "#/components/schemas/ProviderClientAuthentication"
+        },
+        "client_id": {
+          "type": "string"
+        },
+        "membership": {
+          "$ref": "#/components/schemas/ProviderMembership"
+        },
+        "name_pointer": {
+          "type": "string"
+        },
+        "profile": {
+          "$ref": "#/components/schemas/OAuthProfile"
+        },
+        "profile_endpoint": {
+          "$ref": "#/components/schemas/AuthenticationEndpoint"
+        },
+        "profile_headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "subject_pointer": {
+          "type": "string"
+        },
+        "subject_type": {
+          "$ref": "#/components/schemas/OAuthSubjectType"
+        },
+        "token_endpoint": {
+          "$ref": "#/components/schemas/AuthenticationEndpoint"
+        }
+      },
+      "required": [
+        "admission",
+        "authorization_endpoint",
+        "client_authentication",
+        "client_id",
+        "membership",
+        "name_pointer",
+        "profile",
+        "profile_endpoint",
+        "scopes",
+        "subject_pointer",
+        "subject_type",
+        "token_endpoint"
+      ],
+      "type": "object"
+    },
+    "OAuthSubjectType": {
+      "enum": [
+        "string",
+        "integer"
+      ],
+      "type": "string"
+    },
     "ObjectAggregateDimensionValue": {
       "properties": {
         "field": {
@@ -27576,6 +29575,72 @@
       ],
       "type": "object"
     },
+    "OidcProviderDefinition": {
+      "properties": {
+        "admission": {
+          "$ref": "#/components/schemas/ProviderAdmission"
+        },
+        "client_authentication": {
+          "$ref": "#/components/schemas/ProviderClientAuthentication"
+        },
+        "client_id": {
+          "type": "string"
+        },
+        "delegated_bearer": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/DelegatedBearerPolicy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "issuer": {
+          "$ref": "#/components/schemas/AuthenticationEndpoint"
+        },
+        "membership": {
+          "$ref": "#/components/schemas/ProviderMembership"
+        },
+        "retain_refresh_tokens": {
+          "type": "boolean"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "signing_algorithms": {
+          "items": {
+            "$ref": "#/components/schemas/OidcSigningAlgorithm"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "admission",
+        "client_authentication",
+        "client_id",
+        "issuer",
+        "membership",
+        "scopes",
+        "signing_algorithms"
+      ],
+      "type": "object"
+    },
+    "OidcSigningAlgorithm": {
+      "enum": [
+        "RS256",
+        "ES256",
+        "ML-DSA-44",
+        "ML-DSA-65",
+        "ML-DSA-87"
+      ],
+      "type": "string"
+    },
     "PaginationConfig": {
       "properties": {
         "default_page_limit": {
@@ -27608,6 +29673,14 @@
         "default_page_limit": {
           "minimum": 1,
           "type": "integer"
+        },
+        "max_page_limit": {
+          "format": "int64",
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       },
       "required": [
@@ -27626,10 +29699,10 @@
               "type": "boolean"
             },
             "deployment": {
-              "$ref": "#/components/schemas/PaginationPolicyValue"
+              "$ref": "#/components/schemas/ClientPaginationConfig"
             },
             "effective": {
-              "$ref": "#/components/schemas/PaginationPolicyValue"
+              "$ref": "#/components/schemas/ClientPaginationConfig"
             },
             "max_page_limit": {
               "minimum": 0,
@@ -27667,6 +29740,14 @@
         },
         "expected_revision": {
           "$ref": "#/components/schemas/ResourceRevision"
+        },
+        "max_page_limit": {
+          "format": "int64",
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       },
       "required": [
@@ -27674,6 +29755,22 @@
         "expected_revision"
       ],
       "type": "object"
+    },
+    "PasswordInteractionMode": {
+      "enum": [
+        "credentials",
+        "browser"
+      ],
+      "type": "string"
+    },
+    "PasswordProviderKind": {
+      "enum": [
+        "local",
+        "ldap",
+        "oidc",
+        "oauth"
+      ],
+      "type": "string"
     },
     "PatchOperation": {
       "oneOf": [
@@ -28526,6 +30623,215 @@
         "principal_id"
       ],
       "type": "object"
+    },
+    "ProviderAdmission": {
+      "oneOf": [
+        {
+          "properties": {
+            "mode": {
+              "enum": [
+                "existing_only"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "mode": {
+              "enum": [
+                "provision_without_grants"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "mode": {
+              "enum": [
+                "subject_allowlist"
+              ],
+              "type": "string"
+            },
+            "subjects": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "mode",
+            "subjects"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ProviderClientAuthentication": {
+      "enum": [
+        "client_secret_basic",
+        "client_secret_post"
+      ],
+      "type": "string"
+    },
+    "ProviderCredentialInput": {
+      "oneOf": [
+        {
+          "properties": {
+            "action": {
+              "enum": [
+                "keep"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "action": {
+              "enum": [
+                "clear"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "action": {
+              "enum": [
+                "reference"
+              ],
+              "type": "string"
+            },
+            "alias": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "alias"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "action": {
+              "enum": [
+                "replace"
+              ],
+              "type": "string"
+            },
+            "value": {
+              "type": "string",
+              "writeOnly": true
+            }
+          },
+          "required": [
+            "action",
+            "value"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ProviderForm": {
+      "additionalProperties": false,
+      "properties": {
+        "csrf": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "csrf"
+      ],
+      "type": "object"
+    },
+    "ProviderMembership": {
+      "oneOf": [
+        {
+          "properties": {
+            "max_stale_seconds": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mode": {
+              "enum": [
+                "local_only"
+              ],
+              "type": "string"
+            },
+            "refresh_interval_seconds": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "max_stale_seconds",
+            "mode",
+            "refresh_interval_seconds"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "claim_pointer": {
+              "type": "string"
+            },
+            "claim_source": {
+              "$ref": "#/components/schemas/MembershipClaimSource"
+            },
+            "key_mode": {
+              "$ref": "#/components/schemas/MembershipKeyMode"
+            },
+            "max_stale_seconds": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mode": {
+              "enum": [
+                "provider_groups"
+              ],
+              "type": "string"
+            },
+            "refresh_interval_seconds": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "claim_pointer",
+            "claim_source",
+            "key_mode",
+            "max_stale_seconds",
+            "mode",
+            "refresh_interval_seconds"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "QueryObservationCeilingsValue": {
       "properties": {
@@ -30212,6 +32518,26 @@
       },
       "type": "object"
     },
+    "ReturnRegistration": {
+      "additionalProperties": false,
+      "properties": {
+        "client_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "uri": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "client_id",
+        "id",
+        "uri"
+      ],
+      "type": "object"
+    },
     "RunningConfig": {
       "properties": {
         "authentication": {
@@ -30312,6 +32638,13 @@
             "name": {
               "type": "string"
             },
+            "provider_id": {
+              "format": "uuid",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "source": {
               "enum": [
                 "deployment"
@@ -30344,6 +32677,13 @@
             "name": {
               "type": "string"
             },
+            "provider_id": {
+              "format": "uuid",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "source": {
               "enum": [
                 "runtime"
@@ -30367,14 +32707,33 @@
         "available": {
           "type": "boolean"
         },
+        "credential_configured": {
+          "type": "boolean"
+        },
         "definition_mutable": {
           "type": "boolean"
         },
         "enabled": {
           "type": "boolean"
         },
+        "kind": {
+          "type": "string"
+        },
         "name": {
           "type": "string"
+        },
+        "provider_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runtime_definition": {
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "source": {
           "$ref": "#/components/schemas/RuntimeSettingsSource"
@@ -30382,8 +32741,10 @@
       },
       "required": [
         "available",
+        "credential_configured",
         "definition_mutable",
         "enabled",
+        "kind",
         "name",
         "source"
       ],
@@ -30395,6 +32756,38 @@
         "treetop"
       ],
       "type": "string"
+    },
+    "RuntimePolicyReport": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/RuntimeSettingsOwnership"
+        },
+        {
+          "properties": {
+            "constrained_by_ceiling": {
+              "type": "boolean"
+            },
+            "deployment": {
+              "type": "object"
+            },
+            "effective": {
+              "type": "object"
+            },
+            "runtime": {
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "constrained_by_ceiling",
+            "deployment",
+            "effective"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "RuntimeSettingsApplicationStatus": {
       "enum": [
@@ -30416,11 +32809,15 @@
           "format": "int32",
           "minimum": 0,
           "type": "integer"
+        },
+        "security": {
+          "$ref": "#/components/schemas/SecurityConfigurationCapabilities"
         }
       },
       "required": [
         "groups",
-        "schema_version"
+        "schema_version",
+        "security"
       ],
       "type": "object"
     },
@@ -30534,7 +32931,9 @@
     "RuntimeSettingsEffect": {
       "enum": [
         "next_request",
-        "next_query"
+        "next_query",
+        "next_operation",
+        "on_reconciliation"
       ],
       "type": "string"
     },
@@ -30543,7 +32942,18 @@
         "authentication",
         "authorization",
         "query_observations",
-        "pagination"
+        "pagination",
+        "observability",
+        "network",
+        "query_limits",
+        "tasks",
+        "remote_calls",
+        "tokens",
+        "login_rate_limit",
+        "events",
+        "exports",
+        "backups",
+        "restores"
       ],
       "type": "string"
     },
@@ -30728,6 +33138,12 @@
         "pagination": {
           "$ref": "#/components/schemas/PaginationSettingsReport"
         },
+        "policies": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/RuntimePolicyReport"
+          },
+          "type": "object"
+        },
         "query_observations": {
           "$ref": "#/components/schemas/QueryObservationSettingsReport"
         },
@@ -30739,6 +33155,7 @@
         "authentication",
         "authorization",
         "pagination",
+        "policies",
         "query_observations",
         "replica"
       ],
@@ -31911,6 +34328,408 @@
         "configured"
       ],
       "type": "object"
+    },
+    "SecurityCandidateActivated": {
+      "properties": {
+        "changed": {
+          "type": "boolean"
+        },
+        "group": {
+          "$ref": "#/components/schemas/RuntimeSettingsGroup"
+        },
+        "revision": {
+          "$ref": "#/components/schemas/ResourceRevision"
+        }
+      },
+      "required": [
+        "changed",
+        "group",
+        "revision"
+      ],
+      "type": "object"
+    },
+    "SecurityCandidateActivationRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_revision": {
+          "$ref": "#/components/schemas/ResourceRevision"
+        },
+        "verification_receipt": {
+          "$ref": "#/components/schemas/SecurityVerificationReceipt"
+        }
+      },
+      "required": [
+        "expected_revision",
+        "verification_receipt"
+      ],
+      "type": "object"
+    },
+    "SecurityCandidateCheck": {
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "provider_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "reason",
+        "status"
+      ],
+      "type": "object"
+    },
+    "SecurityCandidateGroupPreview": {
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "name"
+      ],
+      "type": "object"
+    },
+    "SecurityCandidateLdapVerification": {
+      "additionalProperties": false,
+      "properties": {
+        "password": {
+          "type": "string",
+          "writeOnly": true
+        },
+        "provider_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "password",
+        "provider_id",
+        "username"
+      ],
+      "type": "object"
+    },
+    "SecurityCandidateLdapVerificationResponse": {
+      "properties": {
+        "candidate": {
+          "$ref": "#/components/schemas/SecurityCandidateReport"
+        },
+        "verification": {
+          "$ref": "#/components/schemas/SecurityCandidateVerificationPreview"
+        }
+      },
+      "required": [
+        "candidate",
+        "verification"
+      ],
+      "type": "object"
+    },
+    "SecurityCandidateProvider": {
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "provider_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "provider_id"
+      ],
+      "type": "object"
+    },
+    "SecurityCandidateProviderRequest": {
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/RuntimeAuthenticationProviderRequest"
+        },
+        {
+          "$ref": "#/components/schemas/BrowserProviderRequest"
+        }
+      ]
+    },
+    "SecurityCandidateReport": {
+      "properties": {
+        "base_revision": {
+          "$ref": "#/components/schemas/ResourceRevision"
+        },
+        "checks": {
+          "items": {
+            "$ref": "#/components/schemas/SecurityCandidateCheck"
+          },
+          "type": "array"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "group": {
+          "$ref": "#/components/schemas/RuntimeSettingsGroup"
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "providers": {
+          "items": {
+            "$ref": "#/components/schemas/SecurityCandidateProvider"
+          },
+          "type": "array"
+        },
+        "state": {
+          "type": "string"
+        },
+        "verification_receipt": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/SecurityVerificationReceipt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "base_revision",
+        "checks",
+        "expires_at",
+        "group",
+        "id",
+        "providers",
+        "state"
+      ],
+      "type": "object"
+    },
+    "SecurityCandidateRequest": {
+      "oneOf": [
+        {
+          "properties": {
+            "admin_password": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "writeOnly": true
+            },
+            "expected_revision": {
+              "$ref": "#/components/schemas/ResourceRevision"
+            },
+            "group": {
+              "enum": [
+                "authentication"
+              ],
+              "type": "string"
+            },
+            "providers": {
+              "items": {
+                "$ref": "#/components/schemas/SecurityCandidateProviderRequest"
+              },
+              "type": "array"
+            },
+            "release_ownership": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "expected_revision",
+            "group"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "backend": {
+              "$ref": "#/components/schemas/RuntimeAuthorizationBackend"
+            },
+            "connection": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AuthorizationConnection"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "expected_revision": {
+              "$ref": "#/components/schemas/ResourceRevision"
+            },
+            "group": {
+              "enum": [
+                "authorization"
+              ],
+              "type": "string"
+            },
+            "release_ownership": {
+              "type": "boolean"
+            },
+            "source": {
+              "$ref": "#/components/schemas/SecurityConfigurationSource"
+            }
+          },
+          "required": [
+            "backend",
+            "expected_revision",
+            "group",
+            "source"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "SecurityCandidateVerificationPreview": {
+      "properties": {
+        "admitted": {
+          "type": "boolean"
+        },
+        "candidate_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "groups": {
+          "items": {
+            "$ref": "#/components/schemas/SecurityCandidateGroupPreview"
+          },
+          "type": "array"
+        },
+        "issued_session": {
+          "type": "boolean"
+        },
+        "membership": {
+          "enum": [
+            "local_only",
+            "complete"
+          ],
+          "type": "string"
+        },
+        "provider_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "provisioned": {
+          "type": "boolean"
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "admitted",
+        "candidate_id",
+        "groups",
+        "issued_session",
+        "membership",
+        "provider_id",
+        "provisioned",
+        "subject"
+      ],
+      "type": "object"
+    },
+    "SecurityConfigurationCapabilities": {
+      "properties": {
+        "activatable_provider_kinds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "candidate_endpoint": {
+          "type": "string"
+        },
+        "candidate_lifetime_seconds": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "configurable_provider_kinds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "deployment_locked_providers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ldap_verification_timeout_seconds": {
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "private_targets_allowed": {
+          "type": "boolean"
+        },
+        "replacement_credentials_available": {
+          "type": "boolean"
+        },
+        "treetop_connect_timeout_ceiling_ms": {
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "treetop_request_timeout_ceiling_ms": {
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "trust_profiles": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "activatable_provider_kinds",
+        "candidate_endpoint",
+        "candidate_lifetime_seconds",
+        "configurable_provider_kinds",
+        "deployment_locked_providers",
+        "ldap_verification_timeout_seconds",
+        "private_targets_allowed",
+        "replacement_credentials_available",
+        "treetop_connect_timeout_ceiling_ms",
+        "treetop_request_timeout_ceiling_ms",
+        "trust_profiles"
+      ],
+      "type": "object"
+    },
+    "SecurityConfigurationSource": {
+      "enum": [
+        "deployment",
+        "runtime"
+      ],
+      "type": "string"
+    },
+    "SecurityVerificationReceipt": {
+      "pattern": "^hcv1\\.[0-9a-f]{64}$",
+      "type": "string"
     },
     "ServerConfig": {
       "properties": {
@@ -34625,5 +37444,5 @@
       "type": "object"
     }
   },
-  "spec_sha256": "7612ac1f0f2c756968abc425ab4fbf7251561db39507f3ae0bdceb8d92a66591"
+  "spec_sha256": "3f25a9619865d18a78b5b6f911b525d338b33ae72b7c1a2f8b9d67f6530c9d93"
 }

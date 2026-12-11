@@ -20,6 +20,16 @@
     "tests/python/integration/keycloak.py": "5ad9252790cac0b2a2cc53e4e1944be4a8dc1fb7838d11f0710d71cb75a85cde",
     "tests/python/integration/oauth.py": "fea7af036d5082f0de2372be9e90e6227449b0dcec2205b267eea84372373b02"
   },
+  "release_verification": {
+    "server_source": "ccf4f8456f24f6136286e82cda30fddfa3981a5a",
+    "image_digest": "sha256:914bb2feb7b3dbcb29d611b65e42c0f56e5b9a576b1f05ffe63c6d8d185d7888",
+    "fixture_sha256": {
+      "tests/python/integration/__init__.py": "9b2ca0b32cc3b595848682e6ced8e87a76f93e029c434b56ec733f8edef06357",
+      "tests/python/integration/keycloak.py": "da0b8b91d62773bb6c2b3fb46d7d073de1da46cbb7319cdbbdbbf0cc80d30189",
+      "tests/python/integration/oauth.py": "a4437b7a482a72c489c8c9fe3c797baed8df46e42febaf2ac5c82a934f15e99c",
+      "tests/python/integration/auth_transport.py": "42bf0d1d6857e25ca0bf709ec1f76a8228473bcee55f1c233ef8d082b58d9285"
+    }
+  },
   "qualified_server_images": [
     {
       "docker_image_id": "sha256:bf6ac41d8e8b927f5c5402b08709699f7f0c32af9d1266896ef52678eee76f37",

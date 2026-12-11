@@ -6,7 +6,7 @@
 
 //! A hubuum API client library.
 //!
-//! Version 0.21.0 targets Hubuum server v0.0.22. See the repository's
+//! This development version targets Hubuum server v0.0.25. See the repository's
 //! `COMPATIBILITY.md` for the tested image digest and compatibility history.
 //!
 //! async:
@@ -45,7 +45,7 @@ pub mod types;
 mod endpoints;
 
 /// Hubuum server release targeted by this client release.
-pub const TARGET_SERVER_VERSION: &str = "0.0.22";
+pub const TARGET_SERVER_VERSION: &str = "0.0.25";
 
 // Re-export commonly used items
 #[cfg(feature = "async")]

@@ -1,10 +1,12 @@
 # Project authentication APIs
 
-These APIs belong to Project #6 on `project/auth-support` and require the
-accepted server candidate in
+These APIs belong to Project #6 on `project/auth-support` and were qualified
+against the accepted server candidate in
 [`authentication-project-source.json`](https://github.com/hubuum/hubuum-client-rust/blob/173e34edb50e14990a0d59abccd90fcde73bd45f/openapi/authentication-project-source.json).
-The released compatibility target remains server **v0.0.22**. New project methods
-do not establish support in that released image or authorize stable publication.
+The unreleased development contract targets server **v0.0.25**, with final
+qualification pending. The published client 0.21.0 targeted server v0.0.22;
+these new methods do not establish support in that older image or authorize
+stable publication.
 
 Hubuum owns OAuth/OIDC exchange, PKCE, callbacks, identity and authorization.
 Applications use one protocol for local, LDAP, OIDC and OAuth. Interaction handles
@@ -150,8 +152,11 @@ python3 -I -S tests/python/integration/authentication.py \
 ```
 
 Run `id_token`, `userinfo` and `oauth`. The OAuth fixture is synthetic; real GitHub
-still needs separately authorized provider qualification. The required immutable
-v0.0.22 combined library/consumer run remains a separate compatibility gate.
+still needs separately authorized provider qualification. For v0.0.25, pass
+`--released-server` with its source checkout and the image digest recorded in
+`release_verification`; the driver verifies the fixture hashes before starting
+containers. The required immutable
+v0.0.25 combined library/consumer run remains a separate compatibility gate.
 For manual browser login, see `browser_login` and `browser_login_blocking` examples;
 they print public verification instructions, validate identity and log out.
 
