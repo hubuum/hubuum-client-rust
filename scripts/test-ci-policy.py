@@ -96,6 +96,16 @@ class ClassificationTests(unittest.TestCase):
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_audit_check_can_publish_on_push_and_release(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        supply_chain = ci.split("  supply-chain:\n", 1)[1].split("\n  semver:", 1)[0]
+        self.assertIn("      checks: write\n", supply_chain.split("    steps:\n", 1)[0])
+
+        release = (ROOT / ".github/workflows/release.yml").read_text()
+        required = release.split("  required-checks:\n", 1)[1].split("\n  publish-", 1)[0]
+        self.assertIn("      checks: write\n", required)
+        self.assertIn("    uses: ./.github/workflows/ci.yml\n", required)
+
     def test_required_feature_checks_survive_docs_only_selection(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         features = workflow.split("  features:\n", 1)[1].split("\n  msrv:", 1)[0]

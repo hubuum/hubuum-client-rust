@@ -69,6 +69,7 @@ jobs:
     permissions:
       contents: read
       packages: read
+      checks: write
     uses: ./.github/workflows/ci.yml
     with:
       run_semver: true
