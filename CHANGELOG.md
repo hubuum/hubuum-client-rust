@@ -44,6 +44,9 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
 
 ### Fixed
 
+- Hosted browser form submissions send the origin of the browser-facing client,
+  including non-default ports.
+
 - Authentication candidates accept a write-only administrator password for assigning
   LDAP, OIDC and OAuth deployment secret references. Browser interactions support
   a separately configured public browser origin for internal API clients.

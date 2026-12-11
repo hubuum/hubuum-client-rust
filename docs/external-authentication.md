@@ -8,6 +8,11 @@ qualification pending. The published client 0.21.0 targeted server v0.0.22;
 these new methods do not establish support in that older image or authorize
 stable publication.
 
+For low-level hosted browser operations, point an unauthenticated client at the
+public browser URL. Form submissions send that URL's origin. Forward each
+`Set-Cookie` response header separately. A web application that submits a form
+on a browser's behalf must validate its incoming request origin and CSRF token.
+
 Hubuum owns OAuth/OIDC exchange, PKCE, callbacks, identity and authorization.
 Applications use one protocol for local, LDAP, OIDC and OAuth. Interaction handles
 keep redemption secrets private. Hubuum handles the upstream tokens for interactive login.

@@ -3,7 +3,7 @@ use hubuum_client::openapi::{Presence, models, operations as op};
 use hubuum_client::{BaseUrl, Client, MockTransport, Token, TransportResponse, blocking};
 use reqwest::{
     Method, StatusCode,
-    header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderValue, LOCATION, SET_COOKIE},
+    header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderValue, LOCATION, ORIGIN, SET_COOKIE},
 };
 use serde_json::json;
 use std::sync::Arc;
@@ -45,6 +45,7 @@ async fn async_hosted_form_returns_redirect_and_preserves_cookie_headers() {
     assert_eq!(requests.len(), 1);
     let plan = &requests[0];
     assert_eq!(plan.method, Method::POST);
+    assert_eq!(plan.headers[ORIGIN], "https://example.test");
     assert_eq!(
         plan.headers[CONTENT_TYPE],
         "application/x-www-form-urlencoded"
@@ -57,6 +58,31 @@ async fn async_hosted_form_returns_redirect_and_preserves_cookie_headers() {
     assert_eq!(form["password"], "secret&value");
     assert_eq!(form["csrf"], "form value");
     assert!(!format!("{plan:?} {response:?}").contains("secret&value"));
+}
+
+#[test]
+fn blocking_hosted_form_sends_only_the_target_origin() {
+    let transport = MockTransport::default();
+    let mut redirect = TransportResponse::empty(StatusCode::SEE_OTHER);
+    redirect
+        .headers
+        .insert(LOCATION, HeaderValue::from_static("/next"));
+    transport.push_response(redirect);
+    let client =
+        blocking::Client::builder(BaseUrl::new("https://example.test:8443/prefix").unwrap())
+            .with_transport(Arc::new(transport.clone()))
+            .build()
+            .unwrap();
+    client
+        .openapi(op::PostApiV1AuthInteractionsBrowser {
+            cookie: None,
+            body: serde_json::from_value(json!({"csrf":"fixture","user_code":"example"})).unwrap(),
+        })
+        .unwrap();
+    assert_eq!(
+        transport.requests()[0].headers[ORIGIN],
+        "https://example.test:8443"
+    );
 }
 
 #[test]

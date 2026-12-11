@@ -1,6 +1,6 @@
 use reqwest::{
     Method, StatusCode,
-    header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue, LOCATION},
+    header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue, LOCATION, ORIGIN},
 };
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Serialize, de::DeserializeOwned};
@@ -136,6 +136,13 @@ impl RequestParts {
         bearer: Option<&str>,
     ) -> Result<RequestPlan, ApiError> {
         let url = shared::build_encoded_relative_url(base, &self.path, &self.query)?;
+        if self.method == Method::POST && self.path.starts_with("/api/v1/auth/interactions/browser")
+        {
+            self.headers.insert(
+                ORIGIN,
+                shared::sensitive_header_value(&url.origin().ascii_serialization())?,
+            );
+        }
         if let Some(token) = bearer {
             self.headers
                 .insert(AUTHORIZATION, shared::bearer_header_value(token)?);
