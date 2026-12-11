@@ -18,7 +18,7 @@ exclude = [
     ".github/",
     "hubuum_reconcile/",
     "integration_support/",
-    "openapi/",
+    "/openapi/",
     "scripts/",
     "tests/",
 ]

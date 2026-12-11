@@ -111,7 +111,7 @@ jobs:
           SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         shell: bash
         run: |
-          cargo package -p hubuum_client --locked --no-verify
+          cargo package -p hubuum_client --locked --all-features
           mkdir -p "$RUNNER_TEMP/auth-candidate"
           cp target/package/*.crate "$RUNNER_TEMP/auth-candidate/"
           git archive --format=tar.gz --output="$RUNNER_TEMP/auth-candidate/source.tar.gz" HEAD

@@ -60,8 +60,8 @@ jobs:
         env:
           RELEASE_TAG: ${{ steps.release.outputs.release_tag }}
 
-      - name: List hubuum_client Package Contents
-        run: cargo package --list -p hubuum_client
+      - name: Build packaged crate with all public features
+        run: cargo package -p hubuum_client --locked --all-features
 
   required-checks:
     name: Required Release Checks

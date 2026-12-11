@@ -44,6 +44,7 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
 
 ### Fixed
 
+- Include the generated OpenAPI modules in the published crate.
 - Hosted browser form submissions send the origin of the browser-facing client,
   including non-default ports.
 
