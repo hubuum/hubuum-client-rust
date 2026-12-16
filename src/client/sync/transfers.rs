@@ -1,11 +1,50 @@
 use super::*;
 use crate::client::shared::EndpointRequest;
 
+impl ExportOutputReader {
+    fn from_response(response: StreamingResponse, backup: bool) -> Result<Self, ApiError> {
+        let integrity = shared::Integrity::new(response.status, response.headers(), backup)?;
+        let content_type = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .and_then(ExportContentType::from_header)
+            .unwrap_or_default();
+        let content_length = response.content_length();
+        Ok(ExportOutputReader {
+            integrity,
+            content_type,
+            content_length,
+            body: response,
+        })
+    }
+
+    /// Advertised SHA-256 of the full response. Read through EOF to check it.
+    pub fn expected_sha256(&self) -> Option<&[u8; 32]> {
+        self.integrity.expected()
+    }
+}
+
 pub struct Backups {
     pub(super) client: Client<Authenticated>,
 }
 
 impl Backups {
+    /// Download the original backup bytes, verifying the advertised digest at EOF.
+    pub fn output_stream(
+        &self,
+        task_id: impl Into<TaskId>,
+    ) -> Result<ExportOutputReader, ApiError> {
+        let response = self.client.request_stream_with_endpoint(
+            reqwest::Method::GET,
+            &Endpoint::BackupOutput,
+            vec![(Cow::Borrowed("task_id"), task_id.into().to_string().into())],
+            vec![],
+            EmptyPostParams,
+        )?;
+        ExportOutputReader::from_response(response, true)
+    }
+
     pub(super) fn new(client: Client<Authenticated>) -> Self {
         Self { client }
     }
@@ -247,18 +286,7 @@ impl Exports {
             vec![],
             EmptyPostParams,
         )?;
-        let content_type = response
-            .headers()
-            .get(reqwest::header::CONTENT_TYPE)
-            .and_then(|value| value.to_str().ok())
-            .and_then(ExportContentType::from_header)
-            .unwrap_or_default();
-        let content_length = response.content_length();
-        Ok(ExportOutputReader {
-            content_type,
-            content_length,
-            body: response,
-        })
+        ExportOutputReader::from_response(response, false)
     }
 
     pub fn download_output(

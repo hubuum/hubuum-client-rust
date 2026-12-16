@@ -88,6 +88,7 @@ mod download_tests {
     fn output(chunks: Vec<Result<Bytes, ApiError>>) -> ExportOutputStream {
         ExportOutputStream {
             content_type: ExportContentType::default(),
+            integrity: super::shared::Integrity::default(),
             content_length: None,
             body: Box::pin(futures_util::stream::iter(chunks)),
         }
@@ -525,6 +526,7 @@ impl<S> Client<S> {
         response: Response,
     ) -> Result<Response, ApiError> {
         if !response.status().is_success() {
+            let headers = response.headers().clone();
             let status = response.status();
             let body =
                 shared::read_async_body_preview(response, self.options().max_error_body_bytes)
@@ -536,7 +538,8 @@ impl<S> Client<S> {
                 status,
                 message: error_message,
                 body,
-            });
+            }
+            .with_workload_headers(&headers));
         }
         Ok(response)
     }

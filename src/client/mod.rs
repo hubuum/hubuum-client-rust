@@ -489,6 +489,12 @@ mod parity_contract {
             let _ = $module::Client::<Authenticated>::object_computed_as_of;
             let _ = $module::HistoryRequest::<crate::types::ClassHistory>::all;
             let _ = $module::HistoryRequest::<crate::types::ClassHistory>::include_total;
+            let _ = $module::Tasks::lifecycle_capabilities;
+            let _ = $module::TaskListRequest::task_identity;
+            let _ = $module::TaskWaitOp::task_id;
+            let _ = |backups: &$module::Backups| {
+                std::mem::drop(backups.output_stream(crate::TaskId::new(1).unwrap()));
+            };
             let _ = $module::TaskListRequest::all;
             let _ = $module::TaskListRequest::class_id;
             let _ = $module::TaskListRequest::object_id;

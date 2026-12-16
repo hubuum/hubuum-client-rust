@@ -1,0 +1,40 @@
+{
+  "capabilities": {
+    "task_discovery": "available",
+    "archive_queries": {
+      "exact_version": "available",
+      "as_of": "disabled",
+      "timeline": "unsupported",
+      "predicate": "future_mode"
+    }
+  },
+  "waiting": {
+    "id": 42,
+    "task_identity": "00000000-0000-4000-8000-000000000001",
+    "kind": "archive_query",
+    "status": "waiting",
+    "created_at": "2026-12-01T09:00:00Z",
+    "execution_deadline_at": "2026-12-03T09:00:00Z",
+    "unattempted_items": 0,
+    "progress": {
+      "total_items": 0,
+      "processed_items": 8,
+      "success_items": 8,
+      "failed_items": 0,
+      "observation": {
+        "phase": "waiting",
+        "wait_reason": "future_reason",
+        "wait_operation": "archive_retrieval",
+        "updated_at": "2026-12-01T09:01:00Z"
+      }
+    },
+    "links": {"task": "/api/v1/tasks/42", "events": "/api/v1/tasks/42/events"},
+    "archive_result": {"state": "not_produced"}
+  },
+  "capacity": {
+    "error": "API Request Admission",
+    "message": "Request cannot be admitted",
+    "reason": "api_capacity_reconciliation_required",
+    "retryable": true
+  }
+}

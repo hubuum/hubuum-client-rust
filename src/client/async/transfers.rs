@@ -2,6 +2,7 @@ use super::*;
 use crate::client::shared::EndpointRequest;
 
 pub struct ExportOutputStream {
+    pub(super) integrity: shared::Integrity,
     pub content_type: ExportContentType,
     pub content_length: Option<u64>,
     pub(super) body: std::pin::Pin<
@@ -16,7 +17,26 @@ impl futures_core::Stream for ExportOutputStream {
         mut self: std::pin::Pin<&mut Self>,
         context: &mut std::task::Context<'_>,
     ) -> std::task::Poll<Option<Self::Item>> {
-        self.body.as_mut().poll_next(context)
+        use std::task::Poll;
+        if self.integrity.done() {
+            return Poll::Ready(None);
+        }
+        match self.body.as_mut().poll_next(context) {
+            Poll::Ready(Some(Ok(bytes))) => Poll::Ready(Some(
+                self.integrity
+                    .update(&bytes)
+                    .map(|()| bytes)
+                    .map_err(ApiError::from),
+            )),
+            Poll::Ready(Some(Err(error))) => {
+                self.integrity.fail();
+                Poll::Ready(Some(Err(error)))
+            }
+            Poll::Ready(None) => {
+                Poll::Ready(self.integrity.finish().err().map(|error| Err(error.into())))
+            }
+            Poll::Pending => Poll::Pending,
+        }
     }
 }
 
@@ -28,6 +48,7 @@ impl ExportOutputStream {
         use futures_util::StreamExt;
         use tokio::io::AsyncWriteExt;
 
+        self.integrity.require_fresh()?;
         let mut written = 0_u64;
         while let Some(chunk) = self.next().await {
             let chunk = chunk?;
@@ -68,11 +89,53 @@ impl ExportOutputStream {
     }
 }
 
+impl ExportOutputStream {
+    fn from_response(response: StreamingResponse, backup: bool) -> Result<Self, ApiError> {
+        let integrity = shared::Integrity::new(response.status, response.headers(), backup)?;
+        let content_type = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .and_then(ExportContentType::from_header)
+            .unwrap_or_default();
+        let content_length = response.content_length();
+        Ok(ExportOutputStream {
+            integrity,
+            content_type,
+            content_length,
+            body: response.into_body(),
+        })
+    }
+
+    /// Advertised SHA-256 of the full response. Read through EOF to check it.
+    pub fn expected_sha256(&self) -> Option<&[u8; 32]> {
+        self.integrity.expected()
+    }
+}
+
 pub struct Backups {
     pub(super) client: Client<Authenticated>,
 }
 
 impl Backups {
+    /// Download the original backup bytes, verifying the advertised digest at EOF.
+    pub async fn output_stream(
+        &self,
+        task_id: impl Into<TaskId>,
+    ) -> Result<ExportOutputStream, ApiError> {
+        let response = self
+            .client
+            .request_stream_with_endpoint(
+                reqwest::Method::GET,
+                &Endpoint::BackupOutput,
+                vec![(Cow::Borrowed("task_id"), task_id.into().to_string().into())],
+                vec![],
+                EmptyPostParams,
+            )
+            .await?;
+        ExportOutputStream::from_response(response, true)
+    }
+
     pub(super) fn new(client: Client<Authenticated>) -> Self {
         Self { client }
     }
@@ -329,18 +392,7 @@ impl Exports {
                 EmptyPostParams,
             )
             .await?;
-        let content_type = response
-            .headers()
-            .get(reqwest::header::CONTENT_TYPE)
-            .and_then(|value| value.to_str().ok())
-            .and_then(ExportContentType::from_header)
-            .unwrap_or_default();
-        let content_length = response.content_length();
-        Ok(ExportOutputStream {
-            content_type,
-            content_length,
-            body: response.into_body(),
-        })
+        ExportOutputStream::from_response(response, false)
     }
 
     pub async fn download_output(

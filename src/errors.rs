@@ -2,6 +2,44 @@ use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+/// Known workload outcomes. Unrecognized reason strings remain on the error envelope.
+#[non_exhaustive]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString)]
+#[strum(serialize_all = "snake_case")]
+pub enum WorkloadReason {
+    TaskCapacityDeployment,
+    TaskCapacityPrincipal,
+    TaskCapacityKind,
+    TaskCapacityPrincipalKind,
+    TaskCapacityCollection,
+    TaskCapacityInternal,
+    TaskCapacityResidentBytes,
+    TaskCapacityCumulativeWork,
+    TaskCapacityIdentityUnavailable,
+    TaskCapacityReconciliationRequired,
+    ApiCapacityDeployment,
+    ApiCapacityPrincipal,
+    ApiCapacityInputBytes,
+    ApiCapacityCandidates,
+    ApiCapacitySourceBytes,
+    ApiCapacityOutputBytes,
+    ApiCapacityDeadlineExceeded,
+    ApiCapacityIdentityUnavailable,
+    ApiCapacityReconciliationRequired,
+    IdempotencyKeyConflict,
+    IdempotencyKeyReserved,
+    TaskDetailsExpired,
+}
+
+/// A recognized submission. Its receipt expiry is not a result availability deadline.
+#[derive(Clone, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ExpiredTaskReceipt {
+    pub task_identity: crate::TaskIdentity,
+    pub kind: crate::TaskKind,
+    pub expires_at: Option<crate::HubuumDateTime>,
+}
+
 /// Error payload returned by Hubuum API endpoints.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[non_exhaustive]
@@ -11,6 +49,8 @@ pub struct ApiErrorResponse {
     /// Stable machine-readable reason, when supplied by the server.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retryable: Option<bool>,
 }
 
 #[non_exhaustive]
@@ -157,6 +197,17 @@ pub enum ApiError {
 
     #[error("Missing location header for: {0}")]
     MissingLocationHeader(String),
+
+    /// Workload responses with additional diagnostic headers. Use the standard
+    /// response accessors to handle servers both with and without the headers.
+    #[error("{source}")]
+    Workload {
+        #[source]
+        source: Box<ApiError>,
+        request_id: Option<String>,
+        correlation_id: Option<String>,
+        retry_after: Option<std::time::Duration>,
+    },
 
     #[error("HTTP {method} request failed with {status}")]
     HttpWithBody {
@@ -374,6 +425,7 @@ impl std::fmt::Debug for ApiError {
                 .debug_tuple("MissingLocationHeader")
                 .field(message)
                 .finish(),
+            Self::Workload { source, .. } => f.debug_tuple("Workload").field(source).finish(),
             Self::HttpWithBody {
                 method,
                 url,
@@ -508,9 +560,75 @@ impl ApiError {
         }
     }
 
+    pub(crate) fn with_workload_headers(self, headers: &reqwest::header::HeaderMap) -> Self {
+        if !matches!(
+            self.status().map(|s| s.as_u16()),
+            Some(409 | 410 | 413 | 422 | 429 | 503)
+        ) || !self
+            .api_response()
+            .and_then(|r| r.reason)
+            .is_some_and(|reason| {
+                reason.starts_with("api_capacity_")
+                    || reason.starts_with("task_capacity_")
+                    || reason.starts_with("idempotency_key_")
+                    || reason == "task_details_expired"
+            })
+        {
+            return self;
+        }
+        let header = |name: &str| {
+            headers
+                .get(name)
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_owned)
+        };
+        Self::Workload {
+            source: Box::new(self),
+            request_id: header("x-request-id"),
+            correlation_id: header("x-correlation-id"),
+            retry_after: crate::client::shared::retry_after(headers),
+        }
+    }
+
+    pub fn workload_reason(&self) -> Option<WorkloadReason> {
+        self.api_response()?.reason?.parse().ok()
+    }
+
+    /// Recognize only an explicit HTTP 410 receipt. Never resubmit automatically.
+    pub fn expired_task_receipt(&self) -> Option<ExpiredTaskReceipt> {
+        if self.status()? != StatusCode::GONE
+            || self.workload_reason()? != WorkloadReason::TaskDetailsExpired
+        {
+            return None;
+        }
+        serde_json::from_str(self.response_body()?).ok()
+    }
+
+    pub fn request_id(&self) -> Option<&str> {
+        match self {
+            Self::Workload { request_id, .. } => request_id.as_deref(),
+            _ => None,
+        }
+    }
+
+    pub fn correlation_id(&self) -> Option<&str> {
+        match self {
+            Self::Workload { correlation_id, .. } => correlation_id.as_deref(),
+            _ => None,
+        }
+    }
+
+    pub fn retry_after(&self) -> Option<std::time::Duration> {
+        match self {
+            Self::Workload { retry_after, .. } => *retry_after,
+            _ => None,
+        }
+    }
+
     /// HTTP status for API response errors.
     pub fn status(&self) -> Option<StatusCode> {
         match self {
+            Self::Workload { source, .. } => source.status(),
             Self::HttpWithBody { status, .. } => Some(*status),
             Self::Http(error) => error.status(),
             _ => None,
@@ -519,10 +637,7 @@ impl ApiError {
 
     /// Parse the standard Hubuum error payload when the response uses it.
     pub fn api_response(&self) -> Option<ApiErrorResponse> {
-        let Self::HttpWithBody { body, .. } = self else {
-            return None;
-        };
-        serde_json::from_str(body).ok()
+        serde_json::from_str(self.response_body()?).ok()
     }
 
     /// Return whether this error represents the supplied HTTP status.
@@ -551,6 +666,7 @@ impl ApiError {
     /// Request method associated with a detailed API response error.
     pub fn request_method(&self) -> Option<&reqwest::Method> {
         match self {
+            Self::Workload { source, .. } => source.request_method(),
             Self::HttpWithBody { method, .. } => Some(method),
             _ => None,
         }
@@ -562,6 +678,7 @@ impl ApiError {
     /// `Debug` diagnostics redact them.
     pub fn request_url(&self) -> Option<&str> {
         match self {
+            Self::Workload { source, .. } => source.request_url(),
             Self::HttpWithBody { url, .. } => Some(url),
             _ => None,
         }
@@ -573,6 +690,7 @@ impl ApiError {
     /// `Debug` diagnostics omit it.
     pub fn response_body(&self) -> Option<&str> {
         match self {
+            Self::Workload { source, .. } => source.response_body(),
             Self::HttpWithBody { body, .. } => Some(body),
             _ => None,
         }
@@ -584,6 +702,7 @@ impl ApiError {
     /// diagnostics omit detailed HTTP response messages.
     pub fn api_message(&self) -> Option<&str> {
         match self {
+            Self::Workload { source, .. } => source.api_message(),
             Self::HttpWithBody { message, .. } => Some(message),
             Self::Api(message) => Some(message),
             _ => None,
@@ -653,6 +772,7 @@ mod tests {
                 error: "Unauthorized".to_string(),
                 message: "Authentication failure".to_string(),
                 reason: None,
+                retryable: None,
             })
         );
     }

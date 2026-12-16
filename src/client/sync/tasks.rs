@@ -5,6 +5,19 @@ pub struct Tasks {
 }
 
 impl Tasks {
+    /// Discover permitted lifecycle operations. Older servers may return 404.
+    pub fn lifecycle_capabilities(&self) -> Result<crate::LifecycleCapabilities, ApiError> {
+        self.client
+            .request_with_endpoint(
+                reqwest::Method::GET,
+                &Endpoint::LifecycleConfig,
+                vec![],
+                vec![],
+                EmptyPostParams,
+            )?
+            .ok_or_else(|| ApiError::EmptyResult("Missing lifecycle capabilities".into()))
+    }
+
     /// Request durable cancellation. A returned running task still needs executor
     /// cleanup; use wait() to observe its terminal state. Remote side effects may
     /// already have occurred; inspect remote_side_effect_state and item counts.
@@ -69,6 +82,12 @@ pub struct TaskListRequest {
 }
 
 impl TaskListRequest {
+    /// Rediscover a task by stable UUID after reconnecting.
+    pub fn task_identity(mut self, identity: crate::TaskIdentity) -> Self {
+        self.query.task_identity = Some(identity);
+        self
+    }
+
     /// Explicit target class. This does not include every task touching a class.
     pub fn class_id(mut self, value: ClassId) -> Self {
         self.query.class_id = Some(value);
@@ -352,6 +371,11 @@ pub struct TaskWaitOp {
 }
 
 impl TaskWaitOp {
+    /// Save this ID before starting a wait. Dropping the wait does not cancel the task.
+    pub fn task_id(&self) -> TaskId {
+        self.task_id
+    }
+
     pub(super) fn new(client: Client<Authenticated>, task_id: TaskId) -> Self {
         Self {
             client,

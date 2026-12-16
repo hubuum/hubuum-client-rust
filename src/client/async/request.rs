@@ -5,6 +5,7 @@ use crate::{RequestPlan, TransportResponse};
 use std::time::Duration;
 
 pub(super) struct StreamingResponse {
+    pub(super) status: reqwest::StatusCode,
     pub(super) headers: reqwest::header::HeaderMap,
     pub(super) content_length: Option<u64>,
     pub(super) body: std::pin::Pin<
@@ -123,6 +124,7 @@ impl Client<Authenticated> {
                         Ok::<_, ApiError>(bytes::Bytes::from(response.body))
                     });
                     return Ok(StreamingResponse {
+                        status: response.status,
                         headers: response.headers,
                         content_length,
                         body: diagnostics::stream(Box::pin(body)),
@@ -132,12 +134,14 @@ impl Client<Authenticated> {
                 let request = plan.into_async_request(self.http_client());
                 let response = self.send_with_retry(&method, false, request).await?;
                 let response = self.check_success(&method, &request_url, response).await?;
+                let status = response.status();
                 let headers = response.headers().clone();
                 let content_length = response.content_length();
                 let body = response
                     .bytes_stream()
                     .map(|chunk| chunk.map_err(ApiError::from));
                 Ok(StreamingResponse {
+                    status,
                     headers,
                     content_length,
                     body: diagnostics::stream(Box::pin(body)),

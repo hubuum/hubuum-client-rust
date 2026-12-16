@@ -16,6 +16,7 @@ pub(crate) enum TaskRelationTarget {
 
 #[derive(Clone, Default)]
 pub(crate) struct TaskQuery {
+    pub(crate) task_identity: Option<crate::TaskIdentity>,
     pub(crate) class_id: Option<ClassId>,
     pub(crate) object_id: Option<ObjectId>,
     pub(crate) collection_id: Option<CollectionId>,
@@ -56,6 +57,7 @@ impl TaskQuery {
     pub(crate) fn into_filters(self) -> Result<Vec<QueryFilter>, ApiError> {
         self.validate()?;
         let mut filters = Vec::new();
+        push_filter(&mut filters, "task_identity", self.task_identity);
         push_filter(&mut filters, "class_id", self.class_id);
         push_filter(&mut filters, "object_id", self.object_id);
         push_filter(&mut filters, "collection_id", self.collection_id);

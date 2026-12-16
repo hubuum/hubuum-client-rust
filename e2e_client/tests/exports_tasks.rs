@@ -194,6 +194,15 @@ fn e2e_export_template_update_export_get_and_delete() {
     assert!(export_details.hydration_duration_ms.is_some());
     assert!(export_details.render_duration_ms.is_some());
 
+    let stream = harness
+        .client
+        .exports()
+        .output_stream(submitted.id)
+        .unwrap();
+    let mut bytes = Vec::new();
+    stream.download_to(&mut bytes).unwrap();
+    assert_eq!(bytes, b"objects=1");
+
     let output = harness
         .client
         .exports()
