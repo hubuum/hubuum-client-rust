@@ -441,4 +441,5 @@ mod shared_scenarios {
     mod credential_approvals;
     mod interactions;
     mod security_candidates;
+    mod workload;
 }

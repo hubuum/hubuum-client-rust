@@ -64,6 +64,7 @@ pub enum Endpoint {
     MetaDb,
     MetaTasks,
     ClientConfig,
+    LifecycleConfig,
     SearchHydration,
     AdminConfig,
     RuntimeSettingsSchema,
@@ -259,6 +260,7 @@ impl Endpoint {
             Endpoint::MetaDb => "/api/v0/meta/db",
             Endpoint::MetaTasks => "/api/v0/meta/tasks",
             Endpoint::ClientConfig => "/api/v1/config",
+            Endpoint::LifecycleConfig => "/api/v1/config/lifecycle",
             Endpoint::SearchHydration => "/api/v1/search/hydrate",
             Endpoint::AdminConfig => "/api/v1/admin/config",
             Endpoint::RuntimeSettingsSchema => "/api/v1/admin/runtime-settings/schema",
@@ -563,7 +565,9 @@ mod test {
             .collect::<std::collections::BTreeSet<_>>();
 
         // Legacy authentication routes remain explicitly outside the versioned snapshot.
-        let legacy_paths = [
+        let outside_release = [
+            // Project 3 discovery is opt-in until a release includes this operation.
+            "/api/v1/config/lifecycle",
             "/api/v0/auth/login",
             "/api/v0/auth/logout",
             "/api/v0/auth/logout/token",
@@ -579,7 +583,7 @@ mod test {
                 .difference(&spec_paths)
                 .copied()
                 .collect::<std::collections::BTreeSet<_>>(),
-            legacy_paths
+            outside_release
         );
         assert_eq!(
             spec_paths

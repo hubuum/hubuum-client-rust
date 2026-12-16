@@ -6,6 +6,13 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
 
 ## [Unreleased]
 
+### Added
+
+- Discover lifecycle capabilities, find tasks by stable UUID and inspect waiting
+  activity, result windows, admission failures and protected submission receipts.
+- Stream exports and backups into a sink with byte count and SHA-256 checks.
+  Treat a failed or interrupted transfer as incomplete.
+
 ## [0.22.0] - 2026-12-11
 
 This release explicitly targets Hubuum server v0.0.25.

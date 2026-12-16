@@ -40,7 +40,8 @@ pub(crate) fn check_transport_response_success(
             status: response.status,
             message: parse_http_error_message(&body),
             body,
-        });
+        }
+        .with_workload_headers(&response.headers));
     }
     Ok(response)
 }

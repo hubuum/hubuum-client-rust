@@ -80,6 +80,7 @@ struct DeleteResponse;
 pub struct EmptyPostParams;
 
 pub struct ExportOutputReader {
+    integrity: shared::Integrity,
     pub content_type: ExportContentType,
     pub content_length: Option<u64>,
     body: StreamingResponse,
@@ -87,12 +88,29 @@ pub struct ExportOutputReader {
 
 impl std::io::Read for ExportOutputReader {
     fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
-        std::io::Read::read(&mut self.body, buffer)
+        if buffer.is_empty() {
+            return Ok(0);
+        }
+        if self.integrity.done() {
+            return self.integrity.finish().map(|()| 0);
+        }
+        let n = std::io::Read::read(&mut self.body, buffer).inspect_err(|e| {
+            if e.kind() != std::io::ErrorKind::Interrupted {
+                self.integrity.fail();
+            }
+        })?;
+        if n == 0 {
+            self.integrity.finish()?;
+        } else {
+            self.integrity.update(&buffer[..n])?;
+        }
+        Ok(n)
     }
 }
 
 impl ExportOutputReader {
     pub fn download_to<W: std::io::Write>(mut self, writer: &mut W) -> Result<u64, ApiError> {
+        self.integrity.require_fresh()?;
         let written = std::io::copy(&mut self, writer)?;
         writer.flush()?;
         Ok(written)
@@ -140,8 +158,10 @@ mod download_tests {
     fn output(body: impl std::io::Read + Send + Sync + 'static) -> ExportOutputReader {
         ExportOutputReader {
             content_type: ExportContentType::default(),
+            integrity: super::shared::Integrity::default(),
             content_length: None,
             body: StreamingResponse {
+                status: reqwest::StatusCode::OK,
                 headers: reqwest::header::HeaderMap::new(),
                 content_length: None,
                 body: Box::new(body),
@@ -569,6 +589,7 @@ impl<T> ResponseHandler for Client<T> {
         response: Response,
     ) -> Result<Response, ApiError> {
         if !response.status().is_success() {
+            let headers = response.headers().clone();
             let status = response.status();
             let body =
                 shared::read_blocking_body_preview(response, self.options().max_error_body_bytes);
@@ -579,7 +600,8 @@ impl<T> ResponseHandler for Client<T> {
                 status,
                 message: error_message,
                 body,
-            });
+            }
+            .with_workload_headers(&headers));
         }
         Ok(response)
     }

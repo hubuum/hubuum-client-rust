@@ -178,3 +178,33 @@ download leaves an existing destination unchanged and removes the partial
 temporary file. The helper does not call `fsync`/`sync_all`; successful return
 does not guarantee that the file or containing directory has reached durable
 storage after a system failure.
+
+## Project 3 task and download helpers
+
+Use `client.tasks().lifecycle_capabilities()` to discover optional support.
+Keep the submission's `task_identity` when present. After signing in again use
+`client.tasks().query().task_identity(identity).list()` and check the identity
+before waiting on the returned numeric ID. Call `task_id()` before consuming a
+wait operation. Ending the wait locally leaves server work running.
+
+`TaskStatus::Waiting` is nonterminal. Check `TaskResponse.observation` for
+persisted activity and `progress.known_total()` before computing percentages.
+Compare the execution deadline and the separate result expiry when returning
+later. HTTP failures retain status and body accessors. Check `workload_reason()`,
+`expired_task_receipt()`, `retry_after()`, `request_id()` and `correlation_id()`
+for [submission outcomes](../COMPATIBILITY.md#project-3-preview).
+
+Use `output_stream` on exports or backups. Check `expected_sha256()` before
+consuming the stream if a digest is required. Streaming backup downloads always
+require one. The async version awaits each write. Both modes report a late
+integrity failure at EOF. Read through EOF or use `download_to` on a fresh
+stream. Only commit a caller-owned sink after success. The path helper replaces
+an existing destination only after successful verification and flush.
+
+```rust
+let stream = client.backups().output_stream(task.id).await?;
+let written = stream.download_to_path("backup.json").await?;
+```
+
+The blocking client uses the same methods without `.await`. The buffered JSON
+and rendered output helpers are unchanged.

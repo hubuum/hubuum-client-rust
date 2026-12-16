@@ -206,12 +206,14 @@ pub use settings::{
     PrincipalSettingsResponse,
 };
 pub use task::{
-    BackupTaskDetails, ComputationRevision, ExportTaskDetails, ImportTaskDetails,
-    ImportTaskResultResponse, RebuildTaskDetails, RemoteCallTaskDetails, RetainedBackupDetails,
-    RetainedExportDetails, RetainedImportDetails, SchemaProfileTaskDetails, SchemaTaskDetails,
-    TaskCancelRequest, TaskCancellationReason, TaskDetails, TaskDiscoveryTarget, TaskEventResponse,
-    TaskKind, TaskLinks, TaskOutputDiscoveryState, TaskProgress, TaskQueueStateResponse,
-    TaskRemoteSideEffectState, TaskResponse, TaskStatus, TaskTerminalReason, TaskTraceId,
+    ArchiveQueryModes, ArchiveResult, BackupTaskDetails, ComputationRevision, ExportTaskDetails,
+    HistoryManagementCapabilities, ImportTaskDetails, ImportTaskResultResponse,
+    LifecycleAvailability, LifecycleCapabilities, RebuildTaskDetails, RemoteCallTaskDetails,
+    RetainedBackupDetails, RetainedExportDetails, RetainedImportDetails, SchemaProfileTaskDetails,
+    SchemaTaskDetails, TaskActivity, TaskCancelRequest, TaskCancellationReason, TaskDetails,
+    TaskDiscoveryTarget, TaskEventResponse, TaskIdentity, TaskKind, TaskLinks, TaskObservation,
+    TaskOutputDiscoveryState, TaskProgress, TaskQueueStateResponse, TaskRemoteSideEffectState,
+    TaskResponse, TaskStatus, TaskTerminalReason, TaskTraceId,
 };
 pub use token::{MAX_TOKEN_RESOURCE_SCOPES, TokenListState, TokenResourceScope, TokenScopeDetails};
 pub use typed_object::TypedObject;

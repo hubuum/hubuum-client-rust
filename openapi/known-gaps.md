@@ -192,3 +192,12 @@ preflight/reset and authorization replacement/reset return a conflict instead
 of applying changes. Use verified security candidates, including
 `release_ownership` for resets; generic PATCH cannot replace authentication
 providers.
+
+## Project 3 extensions
+
+The optional `GET /api/v1/config/lifecycle` route, task UUID filter, observation
+and archive result fields, new task states and artifact digest headers are
+covered by convenience clients and shared scenarios against the
+[project snapshot](https://github.com/hubuum/hubuum/blob/ac2f38980b760c3d89b29cfac9f7da17af92c2b6/docs/openapi.json).
+Refresh the generated release API and retire these exceptions when the server
+target includes them. See [compatibility](../COMPATIBILITY.md#project-3-preview).

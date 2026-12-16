@@ -495,6 +495,10 @@
       "openapi_schema": "TaskResponse",
       "rust_file": "src/types/task.rs",
       "rust_type": "TaskResponse",
+      "rust_only_fields": {
+        "task_identity": "Optional stable UUID from the Project 3 task discovery contract.",
+        "archive_result": "Optional result window from the Project 3 archive query contract."
+      },
       "direction": "response",
       "requiredness_exceptions": {
         "unattempted_items": "Defaults to zero when reading responses from servers that predate task cancellation accounting."

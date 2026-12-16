@@ -5,6 +5,7 @@ use crate::{RequestPlan, TransportResponse};
 use std::time::Duration;
 
 pub(super) struct StreamingResponse {
+    pub(super) status: reqwest::StatusCode,
     pub(super) headers: reqwest::header::HeaderMap,
     pub(super) content_length: Option<u64>,
     pub(super) body: Box<dyn std::io::Read + Send + Sync>,
@@ -111,6 +112,7 @@ impl Client<Authenticated> {
                 let content_length =
                     shared::transport_content_length(&response.headers, response.body.len());
                 return Ok(StreamingResponse {
+                    status: response.status,
                     headers: response.headers,
                     content_length,
                     body: diagnostics::reader(Box::new(std::io::Cursor::new(response.body))),
@@ -123,6 +125,7 @@ impl Client<Authenticated> {
             let headers = response.headers().clone();
             let content_length = response.content_length();
             Ok(StreamingResponse {
+                status: response.status(),
                 headers,
                 content_length,
                 body: diagnostics::reader(Box::new(response)),
