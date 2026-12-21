@@ -86,18 +86,24 @@ impl Client<Authenticated> {
         query_params: Vec<QueryFilter>,
         post_params: T,
     ) -> Result<StreamingResponse, ApiError> {
+        self.request_stream_endpoint(EndpointRequest {
+            method,
+            endpoint,
+            url_params,
+            query_params,
+            body: post_params,
+            headers: &[],
+        })
+    }
+
+    pub(super) fn request_stream_endpoint<T: Serialize>(
+        &self,
+        request: EndpointRequest<'_, T>,
+    ) -> Result<StreamingResponse, ApiError> {
         let token = self.ready_token()?;
-        TraceSpan::request("stream", &method, endpoint.path()).run(|| {
-            let plan = EndpointRequest {
-                method: method.clone(),
-                endpoint,
-                url_params,
-                query_params,
-                body: post_params,
-                headers: &[],
-            }
-            .prepare(self.base_url(), &token)?
-            .plan;
+        let method = request.method.clone();
+        TraceSpan::request("stream", &method, request.endpoint.path()).run(|| {
+            let plan = request.prepare(self.base_url(), &token)?.plan;
             let request_url = plan.url.to_string();
             debug!("{} {}", method, shared::redacted_url_for_log(&request_url));
             if let Some(transport) = self.transport() {
@@ -140,7 +146,11 @@ impl Client<Authenticated> {
         let token = self.ready_token()?;
         let span = TraceSpan::request("request", &request.method, request.endpoint.path());
         let operation = || self.execute_prepared(request.prepare(self.base_url(), &token)?);
-        span.run(operation)
+        let result = span.run(operation);
+        if let Some(budget) = self.runtime.wait_budget {
+            budget.remaining()?;
+        }
+        result
     }
 
     pub(super) fn execute_prepared(

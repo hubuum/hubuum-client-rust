@@ -541,6 +541,8 @@ pub struct HistoryManagementCapabilities {
 #[non_exhaustive]
 pub struct LifecycleCapabilities {
     pub task_discovery: LifecycleAvailability,
+    /// Whether the server checks expected UUIDs atomically on supported task operations.
+    pub task_identity_precondition: LifecycleAvailability,
     pub archive_queries: ArchiveQueryModes,
     pub archive_catalog_preview: Option<LifecycleAvailability>,
     pub erasure_receipt: Option<LifecycleAvailability>,
@@ -553,6 +555,9 @@ pub struct LifecycleCapabilities {
 pub struct TaskResponse {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub task_identity: Option<TaskIdentity>,
+    /// Shared review state. Missing on servers that predate acknowledgement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acknowledged: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub archive_result: Option<ArchiveResult>,
     #[serde(skip)]
@@ -580,6 +585,18 @@ pub struct TaskResponse {
     #[serde(default)]
     pub unattempted_items: i32,
     pub remote_side_effect_state: Option<TaskRemoteSideEffectState>,
+}
+
+/// Receipt returned only after a complete streaming download and integrity checks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct TaskDownload {
+    /// Terminal task, including the stable UUID when supplied by the server.
+    pub task: TaskResponse,
+    /// Number of bytes written to the destination.
+    pub bytes_written: u64,
+    /// SHA-256 verified at EOF. Older exports may omit a digest.
+    pub verified_sha256: Option<[u8; 32]>,
 }
 
 // Keep the two exhaustive public counter and link structs source-compatible.

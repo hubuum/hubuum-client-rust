@@ -91,21 +91,27 @@ impl Client<Authenticated> {
         query_params: Vec<QueryFilter>,
         post_params: T,
     ) -> Result<StreamingResponse, ApiError> {
+        self.request_stream_endpoint(EndpointRequest {
+            method,
+            endpoint,
+            url_params,
+            query_params,
+            body: post_params,
+            headers: &[],
+        })
+        .await
+    }
+
+    pub(super) async fn request_stream_endpoint<T: Serialize>(
+        &self,
+        request: EndpointRequest<'_, T>,
+    ) -> Result<StreamingResponse, ApiError> {
         let token = self.ready_token().await?;
-        TraceSpan::request("stream", &method, endpoint.path())
+        let method = request.method.clone();
+        TraceSpan::request("stream", &method, request.endpoint.path())
             .run_async(async {
                 use futures_util::StreamExt;
-
-                let plan = EndpointRequest {
-                    method: method.clone(),
-                    endpoint,
-                    url_params,
-                    query_params,
-                    body: post_params,
-                    headers: &[],
-                }
-                .prepare(self.base_url(), &token)?
-                .plan;
+                let plan = request.prepare(self.base_url(), &token)?.plan;
                 let request_url = plan.url.to_string();
                 debug!("{} {}", method, shared::redacted_url_for_log(&request_url));
                 if let Some(transport) = self.transport() {

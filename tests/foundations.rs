@@ -402,7 +402,7 @@ fn assert_public_client_requests(transport: &MockTransport) {
     );
 
     assert_eq!(requests[2].method, Method::GET);
-    assert_eq!(requests[2].url.path(), "/api/v0/auth/validate");
+    assert_eq!(requests[2].url.path(), "/api/v1/auth/validate");
     let authorization = requests[2]
         .headers
         .get(reqwest::header::AUTHORIZATION)

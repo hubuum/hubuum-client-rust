@@ -496,6 +496,7 @@
       "rust_file": "src/types/task.rs",
       "rust_type": "TaskResponse",
       "rust_only_fields": {
+        "acknowledged": "Optional shared task review state from the Project 3 task contract.",
         "task_identity": "Optional stable UUID from the Project 3 task discovery contract.",
         "archive_result": "Optional result window from the Project 3 archive query contract."
       },

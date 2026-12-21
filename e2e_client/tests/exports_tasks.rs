@@ -35,7 +35,7 @@ fn e2e_export_submission_task_wait_output_and_task_listing() {
     let submitted = harness
         .client
         .exports()
-        .submit(request)
+        .submit(request.clone())
         .idempotency_key(format!("e2e-export-{}", class_id))
         .send()
         .expect("export submit should return task");
@@ -76,6 +76,21 @@ fn e2e_export_submission_task_wait_output_and_task_listing() {
         }
         other => panic!("expected JSON export output, got {other:?}"),
     }
+
+    let mut bytes = Vec::new();
+    let download = harness
+        .client
+        .exports()
+        .run(request)
+        .idempotency_key(format!("e2e-export-{class_id}"))
+        .poll_interval(Duration::from_millis(100))
+        .adaptive_polling()
+        .send_to(&mut bytes)
+        .expect("replay the submission and stream the original export");
+    assert_eq!(download.task.id, submitted.id);
+    assert_eq!(download.bytes_written, bytes.len() as u64);
+    let result: hubuum_client::ExportJsonResponse = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(result.meta.scope.class_id, Some(class_id));
 
     let export_tasks = harness
         .client

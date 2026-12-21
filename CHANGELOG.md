@@ -8,6 +8,13 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
 
 ### Added
 
+- Resume tasks from a saved UUID and opt into adaptive polling. Use
+  `send_ref()` to keep the observed UUID after a wait fails.
+- Submit, wait and stream backups and exports with `send_to_path` or `send_to`.
+  Save the task reference through `on_submitted` before waiting.
+- Guard downloads, event and import pages, cancellation and single-task
+  acknowledgement when the server advertises UUID checks. Discover shared
+  review state with the `acknowledged` filter.
 - Discover lifecycle capabilities, find tasks by stable UUID and inspect waiting
   activity, result windows, admission failures and protected submission receipts.
 - Filter archive queries by collection and output state. Preserve known
@@ -19,6 +26,14 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
 
 ### Changed
 
+- Automatic backup, export and import result reads now require UUID checks
+  when a task supplies its identity. This breaks compatibility with earlier
+  Project 3 previews that return UUIDs without checking them. Upgrade those
+  servers to advertise and enforce `task_identity_precondition`. The pinned
+  release and explicit numeric lookups keep their existing behavior.
+- Apply wait deadlines to status reads and retry delays. A zero timeout
+  still allows one immediate check.
+- Validate attached tokens on v1 first and use v0 only after a 404.
 - Check task identity while waiting, including when a restored server reuses
   a numeric task ID. Pass the original task to `wait_for(&task)` to check the
   UUID on the first poll.

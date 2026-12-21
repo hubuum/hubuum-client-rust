@@ -1,4 +1,6 @@
 use super::*;
+use crate::{LifecycleAvailability, TaskIdentity};
+use std::time::Duration;
 
 pub struct Tasks {
     pub(super) client: Client<Authenticated>,
@@ -81,6 +83,60 @@ impl Tasks {
             self.client.clone(),
             shared::TaskWaitTarget::new(task.id, task.task_identity),
         )
+    }
+
+    /// Look up one visible, retained task. Empty results include inaccessible tasks.
+    pub async fn find_by_identity(
+        &self,
+        identity: TaskIdentity,
+    ) -> Result<Option<TaskResponse>, ApiError> {
+        let tasks = self
+            .query()
+            .task_identity(identity)
+            .limit(1)
+            .include_total(false)
+            .list()
+            .await?;
+        shared::discover_task(identity, tasks)
+    }
+
+    /// Resolve a saved UUID and wait from that first observation.
+    pub fn wait_by_identity(&self, identity: TaskIdentity) -> TaskResumeOp {
+        TaskResumeOp {
+            client: self.client.clone(),
+            identity,
+            options: shared::TaskWaitOptions::default(),
+        }
+    }
+
+    /// Bind operations to this task after checking server support with the same client.
+    ///
+    /// Returns an error without attempting the operation if the UUID is absent,
+    /// discovery fails or the server does not advertise the precondition.
+    pub async fn guarded(&self, task: &TaskResponse) -> Result<GuardedTask, ApiError> {
+        let identity = task
+            .task_identity
+            .ok_or(ApiError::TaskIdentityPreconditionUnavailable)?;
+        let capabilities = self.lifecycle_capabilities().await?;
+        if capabilities.task_identity_precondition != LifecycleAvailability::Available {
+            return Err(ApiError::TaskIdentityPreconditionUnavailable);
+        }
+        Ok(GuardedTask {
+            client: self.client.clone(),
+            id: task.id,
+            identity,
+        })
+    }
+
+    /// Automatic result reads may use numeric routes only for legacy tasks.
+    pub(super) async fn output_guard(
+        &self,
+        task: &TaskResponse,
+    ) -> Result<Option<GuardedTask>, ApiError> {
+        if task.task_identity.is_none() {
+            return Ok(None);
+        }
+        self.guarded(task).await.map(Some)
     }
 
     pub fn query(&self) -> TaskListRequest {
@@ -228,6 +284,12 @@ impl TaskListRequest {
     /// Terminal or nonterminal tasks; must agree with every selected status.
     pub fn terminal(mut self, value: bool) -> Self {
         self.query.terminal = Some(value);
+        self
+    }
+
+    /// Match shared review state. Unfinished tasks also match false.
+    pub fn acknowledged(mut self, value: bool) -> Self {
+        self.query.acknowledged = Some(value);
         self
     }
 
@@ -415,30 +477,180 @@ impl TaskWaitOp {
         self
     }
 
+    /// Stable reference supplied at submission or learned by [Self::send_ref].
+    pub fn task_identity(&self) -> Option<TaskIdentity> {
+        self.target.identity()
+    }
+
+    /// Double the delay during inactivity with jitter and a five second cap.
+    /// Calling `poll_interval` afterwards restores fixed polling.
+    pub fn adaptive_polling(mut self) -> Self {
+        self.options = self.options.adaptive();
+        self
+    }
+
     pub async fn send(mut self) -> Result<TaskResponse, ApiError> {
-        let tasks = Tasks::new(self.client.clone());
-        let start = std::time::Instant::now();
+        self.send_ref().await
+    }
+
+    /// Keep this handle after timeout or interruption to recover the observed UUID.
+    pub async fn send_ref(&mut self) -> Result<TaskResponse, ApiError> {
+        let budget = shared::WaitDeadline::new(self.options, Some(self.task_id()));
+        self.poll(budget, None).await
+    }
+
+    async fn poll(
+        &mut self,
+        budget: shared::WaitDeadline,
+        mut first: Option<TaskResponse>,
+    ) -> Result<TaskResponse, ApiError> {
+        let tasks = self.client.tasks();
+        let mut schedule = shared::PollSchedule::new(self.options);
         loop {
-            let task = tasks.get(self.task_id()).await?;
+            let task = match first.take() {
+                Some(task) => task,
+                None => budget.request(tasks.get(self.task_id())).await?,
+            };
             self.target.observe(&task)?;
             if task.status.is_terminal() {
                 return Ok(task);
             }
-            // Sleep at most the remaining time so we never overshoot the deadline.
-            let sleep_for = match self.options.timeout() {
-                Some(timeout) => {
-                    let elapsed = start.elapsed();
-                    if elapsed >= timeout {
-                        return Err(ApiError::TaskTimeout {
-                            task_id: self.task_id(),
-                            timeout,
-                        });
-                    }
-                    self.options.poll_interval().min(timeout - elapsed)
-                }
-                None => self.options.poll_interval(),
-            };
-            tokio::time::sleep(sleep_for).await;
+            let delay = budget.bound(schedule.next(&task))?;
+            tokio::time::sleep(delay).await;
+            // A sleep can take the whole remaining budget. Never issue a final GET then.
+            budget.remaining()?;
         }
+    }
+}
+
+/// A UUID lookup and subsequent polls use a single wait budget.
+pub struct TaskResumeOp {
+    client: Client<Authenticated>,
+    identity: TaskIdentity,
+    options: shared::TaskWaitOptions,
+}
+
+impl TaskResumeOp {
+    /// Set a fixed interval between observations.
+    pub fn poll_interval(mut self, interval: Duration) -> Self {
+        self.options = self.options.with_poll_interval(interval);
+        self
+    }
+
+    /// Double the delay during inactivity with jitter and a five second cap.
+    pub fn adaptive_polling(mut self) -> Self {
+        self.options = self.options.adaptive();
+        self
+    }
+
+    /// Include discovery in the timeout. Zero allows one immediate lookup.
+    pub fn timeout(mut self, timeout: Option<Duration>) -> Self {
+        self.options = self.options.with_timeout(timeout);
+        self
+    }
+
+    /// Return `None` when discovery finds no visible, retained task.
+    pub async fn send(self) -> Result<Option<TaskResponse>, ApiError> {
+        let budget = shared::WaitDeadline::new(self.options, None);
+        let tasks = self.client.tasks();
+        let Some(task) = budget
+            .request(tasks.find_by_identity(self.identity))
+            .await?
+        else {
+            return Ok(None);
+        };
+        let mut wait = tasks.wait_for(&task).with_options(self.options);
+        wait.poll(budget.resolved(task.id), Some(task))
+            .await
+            .map(Some)
+    }
+}
+
+/// Operations on one task using a server-enforced UUID precondition.
+/// Construct this through [Tasks::guarded] after each reconnect.
+pub struct GuardedTask {
+    client: Client<Authenticated>,
+    id: TaskId,
+    identity: TaskIdentity,
+}
+
+impl GuardedTask {
+    /// Request cancellation only if the numeric ID still denotes this task.
+    pub async fn cancel(&self, request: TaskCancelRequest) -> Result<TaskResponse, ApiError> {
+        let raw = self
+            .client
+            .request_endpoint(shared::EndpointRequest {
+                method: reqwest::Method::POST,
+                endpoint: &Endpoint::TaskCancel,
+                url_params: vec![("task_id".into(), self.id.to_string().into())],
+                query_params: vec![],
+                body: request,
+                headers: &shared::task_headers(Some(self.identity)),
+            })
+            .await?;
+        let task = shared::decode_json_body(&raw.body)?;
+        shared::TaskWaitTarget::new(self.id, Some(self.identity)).observe(&task)?;
+        Ok(task)
+    }
+
+    /// Mark the terminal task as reviewed for all readers.
+    pub async fn acknowledge(&self) -> Result<(), ApiError> {
+        self.client
+            .request_endpoint(shared::EndpointRequest {
+                method: reqwest::Method::POST,
+                endpoint: &Endpoint::TaskAcknowledge,
+                url_params: vec![("task_id".into(), self.id.to_string().into())],
+                query_params: vec![],
+                body: EmptyPostParams,
+                headers: &shared::task_headers(Some(self.identity)),
+            })
+            .await?;
+        Ok(())
+    }
+
+    /// Include the UUID precondition on every event page.
+    pub fn events(&self) -> CursorRequest<TaskEventResponse> {
+        let mut request = self.client.tasks().events(self.id);
+        request.expected_task_identity = Some(self.identity);
+        request
+    }
+
+    /// Include the UUID precondition on every result page.
+    pub fn import_results(&self) -> CursorRequest<ImportTaskResultResponse> {
+        let mut request = self.client.imports().results(self.id);
+        request.expected_task_identity = Some(self.identity);
+        request
+    }
+
+    /// Read and decode a backup with the configured response size limit.
+    pub async fn backup_output(&self) -> Result<BackupDocument, ApiError> {
+        self.client
+            .backups()
+            .output_for(self.id, Some(self.identity))
+            .await
+    }
+
+    /// Read and decode an export with the configured response size limit.
+    pub async fn export_output(&self) -> Result<ExportResult, ApiError> {
+        self.client
+            .exports()
+            .output_for(self.id, Some(self.identity))
+            .await
+    }
+
+    /// Stream the original backup with a mandatory digest check at EOF.
+    pub async fn backup_output_stream(&self) -> Result<ExportOutputStream, ApiError> {
+        self.client
+            .backups()
+            .stream_for(self.id, Some(self.identity))
+            .await
+    }
+
+    /// Stream the original export with verification of the advertised digest.
+    pub async fn export_output_stream(&self) -> Result<ExportOutputStream, ApiError> {
+        self.client
+            .exports()
+            .stream_for(self.id, Some(self.identity))
+            .await
     }
 }

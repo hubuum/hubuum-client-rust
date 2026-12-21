@@ -1,5 +1,9 @@
 use super::*;
 use crate::client::shared::EndpointRequest;
+use crate::{TaskDownload, TaskIdentity};
+use std::path::Path;
+
+type SubmissionCallback = Box<dyn FnOnce(&TaskResponse) + Send + Sync>;
 
 pub struct ExportOutputStream {
     pub(super) integrity: shared::Integrity,
@@ -90,8 +94,9 @@ impl ExportOutputStream {
 }
 
 impl ExportOutputStream {
-    fn from_response(response: StreamingResponse, backup: bool) -> Result<Self, ApiError> {
-        let integrity = shared::Integrity::new(response.status, response.headers(), backup)?;
+    fn from_response(response: StreamingResponse, require_digest: bool) -> Result<Self, ApiError> {
+        let integrity =
+            shared::Integrity::new(response.status, response.headers(), require_digest)?;
         let content_type = response
             .headers()
             .get(reqwest::header::CONTENT_TYPE)
@@ -123,15 +128,24 @@ impl Backups {
         &self,
         task_id: impl Into<TaskId>,
     ) -> Result<ExportOutputStream, ApiError> {
+        self.stream_for(task_id.into(), None).await
+    }
+
+    pub(super) async fn stream_for(
+        &self,
+        task_id: TaskId,
+        identity: Option<TaskIdentity>,
+    ) -> Result<ExportOutputStream, ApiError> {
         let response = self
             .client
-            .request_stream_with_endpoint(
-                reqwest::Method::GET,
-                &Endpoint::BackupOutput,
-                vec![(Cow::Borrowed("task_id"), task_id.into().to_string().into())],
-                vec![],
-                EmptyPostParams,
-            )
+            .request_stream_endpoint(EndpointRequest {
+                method: reqwest::Method::GET,
+                endpoint: &Endpoint::BackupOutput,
+                url_params: vec![("task_id".into(), task_id.to_string().into())],
+                query_params: vec![],
+                body: EmptyPostParams,
+                headers: &shared::task_headers(identity),
+            })
             .await?;
         ExportOutputStream::from_response(response, true)
     }
@@ -159,16 +173,26 @@ impl Backups {
     }
 
     pub async fn output(&self, task_id: impl Into<TaskId>) -> Result<BackupDocument, ApiError> {
-        let task_id = task_id.into();
-        self.client
-            .request_with_endpoint::<EmptyPostParams, BackupDocument>(
-                reqwest::Method::GET,
-                &Endpoint::BackupOutput,
-                vec![(Cow::Borrowed("task_id"), task_id.to_string().into())],
-                vec![],
-                EmptyPostParams,
-            )
-            .await?
+        self.output_for(task_id.into(), None).await
+    }
+
+    pub(super) async fn output_for(
+        &self,
+        task_id: TaskId,
+        identity: Option<TaskIdentity>,
+    ) -> Result<BackupDocument, ApiError> {
+        let raw = self
+            .client
+            .request_endpoint(EndpointRequest {
+                method: reqwest::Method::GET,
+                endpoint: &Endpoint::BackupOutput,
+                url_params: vec![("task_id".into(), task_id.to_string().into())],
+                query_params: vec![],
+                body: EmptyPostParams,
+                headers: &shared::task_headers(identity),
+            })
+            .await?;
+        shared::parse_response(&reqwest::Method::GET, raw.status, raw.body)?
             .ok_or_else(|| ApiError::EmptyResult("Backup output returned empty result".into()))
     }
 
@@ -218,49 +242,123 @@ impl BackupSubmitOp {
     }
 }
 
+// All three builders submit a task, check its identity while polling, then
+// use the same failure handling and verified streaming path.
+macro_rules! output_run_methods {
+    ($scope:ident, $result:ty, $output:ident, $stream:ident) => {
+        pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
+            self.submit = self.submit.idempotency_key(idempotency_key);
+            self
+        }
+
+        pub fn poll_interval(mut self, interval: std::time::Duration) -> Self {
+            self.wait_options = self.wait_options.with_poll_interval(interval);
+            self
+        }
+
+        /// Double the poll delay during inactivity with jitter and a five second cap.
+        pub fn adaptive_polling(mut self) -> Self {
+            self.wait_options = self.wait_options.adaptive();
+            self
+        }
+
+        pub fn timeout(mut self, timeout: Option<std::time::Duration>) -> Self {
+            self.wait_options = self.wait_options.with_timeout(timeout);
+            self
+        }
+
+        /// Record a task reference before polling, including when this run is interrupted.
+        pub fn on_submitted(
+            mut self,
+            callback: impl FnOnce(&TaskResponse) + Send + Sync + 'static,
+        ) -> Self {
+            self.on_submitted = Some(Box::new(callback));
+            self
+        }
+
+        async fn finish(self) -> Result<($scope, TaskResponse), ApiError> {
+            let task = self.submit.send().await?;
+            if let Some(callback) = self.on_submitted {
+                callback(&task);
+            }
+            let task = self
+                .client
+                .tasks()
+                .wait_for(&task)
+                .with_options(self.wait_options)
+                .send()
+                .await?;
+            if !task.status.is_success() {
+                return Err(shared::task_unsuccessful_error(&task));
+            }
+            Ok(($scope::new(self.client), task))
+        }
+
+        /// Decode the buffered result, requiring server identity checks for UUID tasks.
+        pub async fn send(self) -> Result<$result, ApiError> {
+            let (scope, task) = self.finish().await?;
+            match scope.client.tasks().output_guard(&task).await? {
+                Some(guard) => guard.$output().await,
+                None => scope.output(task.id).await,
+            }
+        }
+
+        async fn stream(self) -> Result<(TaskResponse, ExportOutputStream), ApiError> {
+            let (scope, task) = self.finish().await?;
+            let stream = match scope.client.tasks().output_guard(&task).await? {
+                Some(guard) => guard.$stream().await?,
+                None => scope.output_stream(task.id).await?,
+            };
+            Ok((task, stream))
+        }
+
+        /// Submit, wait and stream into a writer. Discard partial output on any error.
+        pub async fn send_to<W: tokio::io::AsyncWrite + Unpin>(
+            self,
+            writer: &mut W,
+        ) -> Result<TaskDownload, ApiError> {
+            let (task, stream) = self.stream().await?;
+            let verified_sha256 = stream.expected_sha256().copied();
+            let bytes_written = stream.download_to(writer).await?;
+            Ok(TaskDownload {
+                task,
+                bytes_written,
+                verified_sha256,
+            })
+        }
+
+        /// Submit, wait and atomically replace a path after successful verification.
+        pub async fn send_to_path(self, path: impl AsRef<Path>) -> Result<TaskDownload, ApiError> {
+            let (task, stream) = self.stream().await?;
+            let verified_sha256 = stream.expected_sha256().copied();
+            let bytes_written = stream.download_to_path(path).await?;
+            Ok(TaskDownload {
+                task,
+                bytes_written,
+                verified_sha256,
+            })
+        }
+    };
+}
+
 pub struct BackupRunOp {
-    pub(super) client: Client<Authenticated>,
-    pub(super) submit: BackupSubmitOp,
-    pub(super) wait_options: shared::TaskWaitOptions,
+    client: Client<Authenticated>,
+    submit: BackupSubmitOp,
+    wait_options: shared::TaskWaitOptions,
+    on_submitted: Option<SubmissionCallback>,
 }
 
 impl BackupRunOp {
-    pub(super) fn new(client: Client<Authenticated>, request: BackupRequest) -> Self {
+    fn new(client: Client<Authenticated>, request: BackupRequest) -> Self {
         Self {
             submit: BackupSubmitOp::new(client.clone(), request),
             client,
             wait_options: shared::TaskWaitOptions::default(),
+            on_submitted: None,
         }
     }
 
-    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
-        self.submit = self.submit.idempotency_key(idempotency_key);
-        self
-    }
-
-    pub fn poll_interval(mut self, interval: std::time::Duration) -> Self {
-        self.wait_options = self.wait_options.with_poll_interval(interval);
-        self
-    }
-
-    pub fn timeout(mut self, timeout: Option<std::time::Duration>) -> Self {
-        self.wait_options = self.wait_options.with_timeout(timeout);
-        self
-    }
-
-    pub async fn send(self) -> Result<BackupDocument, ApiError> {
-        let task = self.submit.send().await?;
-        let task = Tasks::new(self.client.clone())
-            .wait_for(&task)
-            .with_options(self.wait_options)
-            .send()
-            .await?;
-        if task.status.is_success() {
-            Backups::new(self.client).output(task.id).await
-        } else {
-            Err(shared::task_unsuccessful_error(&task))
-        }
-    }
+    output_run_methods!(Backups, BackupDocument, backup_output, backup_output_stream);
 }
 
 pub struct Restores {
@@ -342,16 +440,24 @@ impl Exports {
     }
 
     pub async fn output(&self, task_id: impl Into<TaskId>) -> Result<ExportResult, ApiError> {
-        let task_id = task_id.into();
+        self.output_for(task_id.into(), None).await
+    }
+
+    pub(super) async fn output_for(
+        &self,
+        task_id: TaskId,
+        identity: Option<TaskIdentity>,
+    ) -> Result<ExportResult, ApiError> {
         let raw = self
             .client
-            .request_with_endpoint_raw(
-                reqwest::Method::GET,
-                &Endpoint::ExportOutput,
-                vec![(Cow::Borrowed("task_id"), task_id.to_string().into())],
-                vec![],
-                EmptyPostParams,
-            )
+            .request_endpoint(EndpointRequest {
+                method: reqwest::Method::GET,
+                endpoint: &Endpoint::ExportOutput,
+                url_params: vec![("task_id".into(), task_id.to_string().into())],
+                query_params: vec![],
+                body: EmptyPostParams,
+                headers: &shared::task_headers(identity),
+            })
             .await?;
         let content_type = raw
             .content_type
@@ -381,18 +487,26 @@ impl Exports {
         &self,
         task_id: impl Into<TaskId>,
     ) -> Result<ExportOutputStream, ApiError> {
-        let task_id = task_id.into();
+        self.stream_for(task_id.into(), None).await
+    }
+
+    pub(super) async fn stream_for(
+        &self,
+        task_id: TaskId,
+        identity: Option<TaskIdentity>,
+    ) -> Result<ExportOutputStream, ApiError> {
         let response = self
             .client
-            .request_stream_with_endpoint(
-                reqwest::Method::GET,
-                &Endpoint::ExportOutput,
-                vec![(Cow::Borrowed("task_id"), task_id.to_string().into())],
-                vec![],
-                EmptyPostParams,
-            )
+            .request_stream_endpoint(EndpointRequest {
+                method: reqwest::Method::GET,
+                endpoint: &Endpoint::ExportOutput,
+                url_params: vec![("task_id".into(), task_id.to_string().into())],
+                query_params: vec![],
+                body: EmptyPostParams,
+                headers: &shared::task_headers(identity),
+            })
             .await?;
-        ExportOutputStream::from_response(response, false)
+        ExportOutputStream::from_response(response, identity.is_some())
     }
 
     pub async fn download_output(
@@ -457,55 +571,23 @@ impl ExportSubmitOp {
 }
 
 pub struct ExportRunOp {
-    pub(super) client: Client<Authenticated>,
-    pub(super) request: ExportRequest,
-    pub(super) idempotency_key: Option<String>,
-    pub(super) wait_options: shared::TaskWaitOptions,
+    client: Client<Authenticated>,
+    submit: ExportSubmitOp,
+    wait_options: shared::TaskWaitOptions,
+    on_submitted: Option<SubmissionCallback>,
 }
 
 impl ExportRunOp {
-    pub(super) fn new(client: Client<Authenticated>, request: ExportRequest) -> Self {
+    fn new(client: Client<Authenticated>, request: ExportRequest) -> Self {
         Self {
+            submit: ExportSubmitOp::new(client.clone(), request),
             client,
-            request,
-            idempotency_key: None,
             wait_options: shared::TaskWaitOptions::default(),
+            on_submitted: None,
         }
     }
 
-    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
-        self.idempotency_key = Some(idempotency_key.into());
-        self
-    }
-
-    pub fn poll_interval(mut self, interval: std::time::Duration) -> Self {
-        self.wait_options = self.wait_options.with_poll_interval(interval);
-        self
-    }
-
-    pub fn timeout(mut self, timeout: Option<std::time::Duration>) -> Self {
-        self.wait_options = self.wait_options.with_timeout(timeout);
-        self
-    }
-
-    pub async fn send(self) -> Result<ExportResult, ApiError> {
-        let exports = Exports::new(self.client.clone());
-        let mut submit = exports.submit(self.request);
-        if let Some(key) = self.idempotency_key {
-            submit = submit.idempotency_key(key);
-        }
-        let task = submit.send().await?;
-        let task = Tasks::new(self.client.clone())
-            .wait_for(&task)
-            .with_options(self.wait_options)
-            .send()
-            .await?;
-        if task.status.is_success() {
-            exports.output(task.id).await
-        } else {
-            Err(shared::task_unsuccessful_error(&task))
-        }
-    }
+    output_run_methods!(Exports, ExportResult, export_output, export_output_stream);
 }
 
 impl Resource<ExportTemplate> {
@@ -580,13 +662,14 @@ impl ExportTemplateSubmitOp {
 }
 
 pub struct ExportTemplateRunOp {
-    pub(super) client: Client<Authenticated>,
-    pub(super) submit: ExportTemplateSubmitOp,
-    pub(super) wait_options: shared::TaskWaitOptions,
+    client: Client<Authenticated>,
+    submit: ExportTemplateSubmitOp,
+    wait_options: shared::TaskWaitOptions,
+    on_submitted: Option<SubmissionCallback>,
 }
 
 impl ExportTemplateRunOp {
-    pub(super) fn new(
+    fn new(
         client: Client<Authenticated>,
         template_id: String,
         request: ExportTemplateRunRequest,
@@ -595,37 +678,11 @@ impl ExportTemplateRunOp {
             submit: ExportTemplateSubmitOp::new(client.clone(), template_id, request),
             client,
             wait_options: shared::TaskWaitOptions::default(),
+            on_submitted: None,
         }
     }
 
-    pub fn idempotency_key(mut self, idempotency_key: impl Into<String>) -> Self {
-        self.submit = self.submit.idempotency_key(idempotency_key);
-        self
-    }
-
-    pub fn poll_interval(mut self, interval: std::time::Duration) -> Self {
-        self.wait_options = self.wait_options.with_poll_interval(interval);
-        self
-    }
-
-    pub fn timeout(mut self, timeout: Option<std::time::Duration>) -> Self {
-        self.wait_options = self.wait_options.with_timeout(timeout);
-        self
-    }
-
-    pub async fn send(self) -> Result<ExportResult, ApiError> {
-        let task = self.submit.send().await?;
-        let task = Tasks::new(self.client.clone())
-            .wait_for(&task)
-            .with_options(self.wait_options)
-            .send()
-            .await?;
-        if task.status.is_success() {
-            Exports::new(self.client).output(task.id).await
-        } else {
-            Err(shared::task_unsuccessful_error(&task))
-        }
-    }
+    output_run_methods!(Exports, ExportResult, export_output, export_output_stream);
 }
 
 pub struct Imports {
@@ -756,6 +813,12 @@ impl ImportRunOp {
         self
     }
 
+    /// Double the poll delay during inactivity with jitter and a five second cap.
+    pub fn adaptive_polling(mut self) -> Self {
+        self.wait_options = self.wait_options.adaptive();
+        self
+    }
+
     pub fn timeout(mut self, timeout: Option<std::time::Duration>) -> Self {
         self.wait_options = self.wait_options.with_timeout(timeout);
         self
@@ -776,7 +839,11 @@ impl ImportRunOp {
         if !task.status.is_success() {
             return Err(shared::task_unsuccessful_error(&task));
         }
-        let changes = imports.results(task.id).all().await?;
+        let results = match imports.client.tasks().output_guard(&task).await? {
+            Some(guard) => guard.import_results(),
+            None => imports.results(task.id),
+        };
+        let changes = results.all().await?;
         Ok(ImportRunResult { task, changes })
     }
 }

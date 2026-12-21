@@ -211,9 +211,9 @@ pub use task::{
     LifecycleAvailability, LifecycleCapabilities, RebuildTaskDetails, RemoteCallTaskDetails,
     RetainedBackupDetails, RetainedExportDetails, RetainedImportDetails, SchemaProfileTaskDetails,
     SchemaTaskDetails, TaskActivity, TaskCancelRequest, TaskCancellationReason, TaskDetails,
-    TaskDiscoveryTarget, TaskEventResponse, TaskIdentity, TaskKind, TaskLinks, TaskObservation,
-    TaskOutputDiscoveryState, TaskProgress, TaskQueueStateResponse, TaskRemoteSideEffectState,
-    TaskResponse, TaskStatus, TaskTerminalReason, TaskTraceId,
+    TaskDiscoveryTarget, TaskDownload, TaskEventResponse, TaskIdentity, TaskKind, TaskLinks,
+    TaskObservation, TaskOutputDiscoveryState, TaskProgress, TaskQueueStateResponse,
+    TaskRemoteSideEffectState, TaskResponse, TaskStatus, TaskTerminalReason, TaskTraceId,
 };
 pub use token::{MAX_TOKEN_RESOURCE_SCOPES, TokenListState, TokenResourceScope, TokenScopeDetails};
 pub use typed_object::TypedObject;

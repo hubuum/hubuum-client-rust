@@ -491,6 +491,26 @@ mod parity_contract {
             let _ = $module::HistoryRequest::<crate::types::ClassHistory>::include_total;
             let _ = $module::Tasks::lifecycle_capabilities;
             let _ = $module::Tasks::wait_for;
+            let _ = $module::Tasks::find_by_identity;
+            let _ = $module::Tasks::wait_by_identity;
+            let _ = $module::Tasks::guarded;
+            let _ = $module::GuardedTask::cancel;
+            let _ = $module::GuardedTask::acknowledge;
+            let _ = $module::GuardedTask::events;
+            let _ = $module::GuardedTask::import_results;
+            let _ = $module::GuardedTask::backup_output;
+            let _ = $module::GuardedTask::export_output;
+            let _ = $module::GuardedTask::backup_output_stream;
+            let _ = $module::GuardedTask::export_output_stream;
+            let _ = $module::TaskResumeOp::send;
+            let _ = $module::TaskResumeOp::poll_interval;
+            let _ = $module::TaskResumeOp::timeout;
+            let _ = $module::TaskResumeOp::adaptive_polling;
+            let _ = $module::TaskWaitOp::adaptive_polling;
+            let _ = $module::TaskWaitOp::task_identity;
+            let _ = $module::TaskWaitOp::send_ref;
+            let _ = $module::ImportRunOp::adaptive_polling;
+            let _ = $module::SchemaProfileRunOp::adaptive_polling;
             let _ = $module::TaskListRequest::task_identity;
             let _ = $module::TaskWaitOp::task_id;
             let _ = |backups: &$module::Backups| {
@@ -518,6 +538,7 @@ mod parity_contract {
             let _ = $module::TaskListRequest::backup_include_history;
             let _ = $module::TaskListRequest::output_state;
             let _ = $module::TaskListRequest::terminal;
+            let _ = $module::TaskListRequest::acknowledged;
             let _ = $module::TaskListRequest::cancel_requested;
             let _ = $module::TaskListRequest::terminal_reason;
             let _ = $module::TaskListRequest::trace_id;
@@ -563,6 +584,21 @@ mod parity_contract {
             let _ = $module::Backups::run;
             let _ = $module::BackupSubmitOp::send;
             let _ = $module::BackupRunOp::send;
+            let _ = $module::ExportTemplateRunOp::adaptive_polling;
+            let _ = $module::ExportTemplateRunOp::send_to::<Vec<u8>>;
+            let _ = |run: $module::ExportTemplateRunOp| {
+                std::mem::drop(run.on_submitted(|_| {}).send_to_path("output"));
+            };
+            let _ = $module::ExportRunOp::adaptive_polling;
+            let _ = $module::ExportRunOp::send_to::<Vec<u8>>;
+            let _ = |run: $module::ExportRunOp| {
+                std::mem::drop(run.on_submitted(|_| {}).send_to_path("output"));
+            };
+            let _ = $module::BackupRunOp::adaptive_polling;
+            let _ = $module::BackupRunOp::send_to::<Vec<u8>>;
+            let _ = |run: $module::BackupRunOp| {
+                std::mem::drop(run.on_submitted(|_| {}).send_to_path("output"));
+            };
             let _ = $module::Restores::stage;
             let _ = $module::SharedComputedFields::list;
             let _ = $module::SharedComputedFields::create;

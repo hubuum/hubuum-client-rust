@@ -175,10 +175,17 @@ The release target stays at v0.0.25. These convenience APIs also read the
 Check lifecycle capabilities with the current credential. A 404 on discovery
 means the extension is unavailable. Other errors remain visible. Omitted
 administrator fields grant no access. Use UUID filters only when task discovery
-is available. Check the UUID on the returned task before acting on its numeric ID.
-Generated release operations still reflect the pinned server. The task reader
-tolerates the optional `acknowledged` field. This preview has no typed
-acknowledgement operations.
+is available. The [guarded task helpers](docs/exports-and-tasks.md#guard-operations-against-numeric-id-reuse)
+require the current server to advertise `task_identity_precondition` as
+`available`. Older servers may ignore the expected UUID header.
+Automatic result reads, including buffered runs and every import page,
+require this check when a task UUID is known. Upgrade intermediate preview
+servers that return UUIDs without advertising support. The pinned server
+returns no UUID and keeps its existing behavior. Explicit numeric lookups
+remain available without this protection.
+The task reader exposes optional `acknowledged` state. A guarded handle can
+acknowledge one terminal task. Bulk acknowledgement is outside this preview.
+Generated release operations still reflect the pinned server.
 
 The client recognizes [backup formats 11 and 12](docs/backups-and-computed-fields.md#full-system-backups).
 The pinned v0.0.25 server restores formats 6–10 only.

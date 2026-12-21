@@ -199,5 +199,9 @@ The optional `GET /api/v1/config/lifecycle` route, task UUID filter, observation
 and archive result fields, new task states and artifact digest headers are
 covered by convenience clients and shared scenarios against the
 [project snapshot](https://github.com/hubuum/hubuum/blob/3118331db1c63eaa8853d5b2592f68875673dc6e/docs/openapi.json).
+The preview also includes the `acknowledged` filter and state, guarded
+`POST /api/v1/tasks/{task_id}/acknowledge` and optional
+`X-Hubuum-Expected-Task-Identity` checks on supported operations.
+Discover `task_identity_precondition` before relying on the header.
 Refresh the generated release API and retire these exceptions when the server
 target includes them. See [compatibility](../COMPATIBILITY.md#project-3-preview).

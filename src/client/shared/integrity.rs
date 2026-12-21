@@ -41,7 +41,11 @@ fn sha256(raw: &str) -> Result<[u8; 32]> {
 }
 
 impl Integrity {
-    pub(crate) fn new(status: StatusCode, headers: &HeaderMap, backup: bool) -> Result<Self> {
+    pub(crate) fn new(
+        status: StatusCode,
+        headers: &HeaderMap,
+        require_digest: bool,
+    ) -> Result<Self> {
         if status != StatusCode::OK
             || headers.contains_key("content-range")
             || single(headers, "content-encoding")?
@@ -89,7 +93,7 @@ impl Integrity {
             return Err(invalid());
         }
         let expected = expected.or(hex);
-        if backup && expected.is_none() {
+        if require_digest && expected.is_none() {
             return Err(invalid());
         }
         Ok(Self {

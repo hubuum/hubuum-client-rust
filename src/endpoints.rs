@@ -202,6 +202,7 @@ pub enum Endpoint {
     ClassSchemaTask,
     ClassSchemaReport,
     TaskCancel,
+    TaskAcknowledge,
     Events,
     CollectionEventSinks,
     CollectionEventSinksById,
@@ -487,6 +488,7 @@ impl Endpoint {
             Endpoint::ClassSchemaReport => {
                 "/api/v1/classes/{class_id}/schema/tasks/{task_id}/report"
             }
+            Endpoint::TaskAcknowledge => "/api/v1/tasks/{task_id}/acknowledge",
             Endpoint::TaskCancel => "/api/v1/tasks/{task_id}/cancel",
             Endpoint::Events => "/api/v1/events",
             Endpoint::CollectionEventSinks => "/api/v1/collections/{collection_id}/event-sinks",
@@ -566,8 +568,9 @@ mod test {
 
         // Legacy authentication routes remain explicitly outside the versioned snapshot.
         let outside_release = [
-            // Project 3 discovery is opt-in until a release includes this operation.
+            // Project 3 extensions remain opt-in until covered by a release.
             "/api/v1/config/lifecycle",
+            "/api/v1/tasks/{task_id}/acknowledge",
             "/api/v0/auth/login",
             "/api/v0/auth/logout",
             "/api/v0/auth/logout/token",

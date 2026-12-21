@@ -264,6 +264,12 @@ pub enum ApiError {
         timeout: std::time::Duration,
     },
 
+    #[error("Timed out discovering a task by UUID after {timeout:?}")]
+    TaskDiscoveryTimeout { timeout: std::time::Duration },
+
+    #[error("This operation requires a task UUID and advertised task identity checks")]
+    TaskIdentityPreconditionUnavailable,
+
     #[error("Task {task_id} no longer matches the expected identity")]
     TaskIdentityMismatch { task_id: crate::types::TaskId },
 
@@ -494,6 +500,13 @@ impl std::fmt::Debug for ApiError {
                 .field("task_id", task_id)
                 .field("timeout", timeout)
                 .finish(),
+            Self::TaskDiscoveryTimeout { timeout } => f
+                .debug_struct("TaskDiscoveryTimeout")
+                .field("timeout", timeout)
+                .finish(),
+            Self::TaskIdentityPreconditionUnavailable => {
+                f.write_str("TaskIdentityPreconditionUnavailable")
+            }
             Self::TaskIdentityMismatch { task_id } => f
                 .debug_struct("TaskIdentityMismatch")
                 .field("task_id", task_id)

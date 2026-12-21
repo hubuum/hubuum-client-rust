@@ -215,8 +215,10 @@ mod download_tests {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct ClientRuntime {
+    request_timeout: std::time::Duration,
+    wait_budget: Option<shared::WaitDeadline>,
     http_client: reqwest::blocking::Client,
     transport: Option<Arc<dyn super::transport::BlockingTransport>>,
     base_url: BaseUrl,
@@ -358,6 +360,9 @@ impl ClientBuilder {
 
         Ok(Client {
             runtime: Arc::new(ClientRuntime {
+                // Match reqwest's blocking default when applying a shorter wait budget.
+                request_timeout: self.timeout.unwrap_or(std::time::Duration::from_secs(30)),
+                wait_budget: None,
                 http_client,
                 transport: self.transport,
                 base_url: self.base_url,
@@ -608,6 +613,15 @@ impl<T> ResponseHandler for Client<T> {
 }
 
 impl<S> Client<S> {
+    fn retry_backoff(&self, attempt: usize, delay: std::time::Duration) -> Result<(), ApiError> {
+        let delay = match self.runtime.wait_budget {
+            Some(budget) => budget.bound(delay)?,
+            None => delay,
+        };
+        diagnostics::backoff(attempt, delay);
+        Ok(())
+    }
+
     fn send_with_retry(
         &self,
         method: &reqwest::Method,
@@ -625,6 +639,12 @@ impl<S> Client<S> {
             let Some(attempt_request) = request.try_clone() else {
                 return Ok(TraceSpan::attempt(method, attempt, "reqwest").send(|| request.send())?);
             };
+            let attempt_request = match self.runtime.wait_budget {
+                Some(budget) => {
+                    attempt_request.timeout(budget.bound(self.runtime.request_timeout)?)
+                }
+                None => attempt_request,
+            };
             match TraceSpan::attempt(method, attempt, "reqwest").send(|| attempt_request.send()) {
                 Ok(response)
                     if attempt < attempts && policy.should_retry_status(response.status()) =>
@@ -638,12 +658,12 @@ impl<S> Client<S> {
                             response,
                         ))?;
                     }
-                    diagnostics::backoff(attempt, delay);
+                    self.retry_backoff(attempt, delay)?;
                 }
                 Ok(response) => return Ok(response),
                 Err(_error) if attempt < attempts => {
                     let delay = policy.delay(attempt, None);
-                    diagnostics::backoff(attempt, delay);
+                    self.retry_backoff(attempt, delay)?;
                 }
                 Err(error) => {
                     return Err(ApiError::retry_exhausted(attempts, error));
@@ -669,6 +689,9 @@ impl<S> Client<S> {
         };
 
         for attempt in 1..=attempts {
+            if let Some(budget) = self.runtime.wait_budget {
+                budget.remaining()?;
+            }
             match TraceSpan::attempt(method, attempt, "custom")
                 .send(|| transport.execute(request.clone()))
             {
@@ -684,11 +707,11 @@ impl<S> Client<S> {
                             self.options().max_error_body_bytes,
                         ))?;
                     }
-                    diagnostics::backoff(attempt, delay);
+                    self.retry_backoff(attempt, delay)?;
                 }
                 Ok(response) => return Ok(response),
                 Err(_error) if attempt < attempts => {
-                    diagnostics::backoff(attempt, policy.delay(attempt, None));
+                    self.retry_backoff(attempt, policy.delay(attempt, None))?;
                 }
                 Err(error) => {
                     return Err(ApiError::RetryExhausted {
