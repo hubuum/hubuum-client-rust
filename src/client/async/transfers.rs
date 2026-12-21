@@ -251,7 +251,7 @@ impl BackupRunOp {
     pub async fn send(self) -> Result<BackupDocument, ApiError> {
         let task = self.submit.send().await?;
         let task = Tasks::new(self.client.clone())
-            .wait(task.id)
+            .wait_for(&task)
             .with_options(self.wait_options)
             .send()
             .await?;
@@ -496,7 +496,7 @@ impl ExportRunOp {
         }
         let task = submit.send().await?;
         let task = Tasks::new(self.client.clone())
-            .wait(task.id)
+            .wait_for(&task)
             .with_options(self.wait_options)
             .send()
             .await?;
@@ -616,7 +616,7 @@ impl ExportTemplateRunOp {
     pub async fn send(self) -> Result<ExportResult, ApiError> {
         let task = self.submit.send().await?;
         let task = Tasks::new(self.client.clone())
-            .wait(task.id)
+            .wait_for(&task)
             .with_options(self.wait_options)
             .send()
             .await?;
@@ -769,7 +769,7 @@ impl ImportRunOp {
         }
         let submitted = submit.send().await?;
         let task = Tasks::new(self.client)
-            .wait(submitted.id)
+            .wait_for(&submitted)
             .with_options(self.wait_options)
             .send()
             .await?;

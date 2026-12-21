@@ -75,7 +75,7 @@ impl Integrity {
         let expected = digest.or(legacy);
         let hex = single(headers, "x-hubuum-backup-sha256")?
             .map(|s| {
-                if s.len() != 64 || !s.is_ascii() {
+                if s.len() != 64 || !s.bytes().all(|byte| byte.is_ascii_hexdigit()) {
                     return Err(invalid());
                 }
                 let mut bytes = [0; 32];

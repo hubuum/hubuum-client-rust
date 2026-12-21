@@ -1,12 +1,13 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 use hubuum_client::{
-    ApiError, BackupRequest, BaseUrl, Client, LifecycleAvailability, MockTransport, RetryPolicy,
-    TaskActivity, TaskId, TaskStatus, Token, TransportResponse, WorkloadReason, blocking,
+    ApiError, BackupRequest, BaseUrl, Client, CollectionId, LifecycleAvailability, MockTransport,
+    RetryPolicy, TaskActivity, TaskId, TaskKind, TaskOutputDiscoveryState, TaskStatus, Token,
+    TransportResponse, WorkloadReason, blocking,
 };
 use reqwest::StatusCode;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::{sync::Arc, time::Duration};
+use std::{collections::HashMap, sync::Arc, time::Duration};
 
 fn workload() -> Value {
     serde_json::from_str(include_str!("../fixtures/workload.json")).unwrap()
@@ -46,6 +47,31 @@ macro_rules! scenario {
                     $transport.requests()[0].url.path(),
                     "/api/v1/config/lifecycle"
                 );
+            }
+            "partial_discovery" => {
+                $transport.push_response(TransportResponse::json(
+                    StatusCode::OK, &serde_json::json!({
+                        "archive_queries": {"as_of": "available"},
+                        "history_management": {"inspect": "available", "max_preview_rows": 8}
+                    })
+                ).unwrap());
+                let config = $finish!($client.tasks().lifecycle_capabilities()).unwrap();
+                assert_eq!(config.task_discovery, LifecycleAvailability::Unknown);
+                assert_eq!(config.archive_queries.as_of, LifecycleAvailability::Available);
+                assert_eq!(config.archive_queries.timeline, LifecycleAvailability::Unknown);
+                let management = config.history_management.unwrap();
+                assert_eq!(management.inspect, LifecycleAvailability::Available);
+                assert_eq!(management.max_preview_rows, Some(8));
+                assert_eq!(management.max_request_bytes, None);
+                assert_eq!(management.apply_policy, LifecycleAvailability::Unknown);
+            }
+            "task_only" => {
+                $transport.push_response(TransportResponse::json(
+                    StatusCode::OK, &serde_json::json!({"task_discovery": "available"})
+                ).unwrap());
+                let config = $finish!($client.tasks().lifecycle_capabilities()).unwrap();
+                assert_eq!(config.task_discovery, LifecycleAvailability::Available);
+                assert_eq!(config.archive_queries.exact_version, LifecycleAvailability::Unknown);
             }
             "waiting" => {
                 $transport
@@ -93,6 +119,82 @@ macro_rules! scenario {
                         .query_pairs()
                         .any(|(k, v)| k == "task_identity" && v == identity.to_string())
                 );
+            }
+            case @ ("reused_id" | "missing_identity" | "wrong_id" | "submitted_identity") => {
+                let mut other = wire["waiting"].clone();
+                other["status"] = "succeeded".into();
+                match case {
+                    "missing_identity" => other["task_identity"] = Value::Null,
+                    "wrong_id" => other["id"] = 43.into(),
+                    _ => other["task_identity"] = "00000000-0000-4000-8000-000000000002".into(),
+                }
+                let submitted = case == "submitted_identity";
+                let mut first = wire["waiting"].clone();
+                if submitted {
+                    first["kind"] = "backup".into();
+                    other["kind"] = "backup".into();
+                }
+                let status = if submitted { StatusCode::ACCEPTED } else { StatusCode::OK };
+                $transport.push_response(TransportResponse::json(status, &first).unwrap());
+                $transport.push_response(TransportResponse::json(StatusCode::OK, &other).unwrap());
+                let error = if submitted {
+                    $finish!($client.backups().run(BackupRequest::default()).send()).unwrap_err()
+                } else {
+                    $finish!($client.tasks().wait(id).poll_interval(Duration::ZERO).send()).unwrap_err()
+                };
+                assert!(matches!(error, ApiError::TaskIdentityMismatch { task_id } if task_id == id));
+                assert_eq!($transport.requests().len(), 2);
+            }
+            "archive_discovery" => {
+                $transport.push_response(
+                    TransportResponse::json(StatusCode::OK, &[&wire["waiting"]]).unwrap(),
+                );
+                let tasks = $finish!(
+                    $client.tasks().query()
+                        .kind(TaskKind::ArchiveQuery)
+                        .collection_id(CollectionId::new(7).unwrap())
+                        .output_state(TaskOutputDiscoveryState::NotProduced)
+                        .status(TaskStatus::Waiting)
+                        .list()
+                ).unwrap();
+                assert_eq!(tasks[0].kind, TaskKind::ArchiveQuery);
+                let requests = $transport.requests();
+                let params = requests[0].url.query_pairs().collect::<HashMap<_, _>>();
+                assert_eq!(params["kind"], "archive_query");
+                assert_eq!(params["collection_id"], "7");
+                assert_eq!(params["output_state"], "not_produced");
+                assert_eq!(params["status"], "waiting");
+            }
+            "history_expiry" => {
+                $transport.push_response(TransportResponse::json(StatusCode::OK, &serde_json::json!([])).unwrap());
+                $finish!($client.tasks().query().kind(TaskKind::HistoryExpiry).list()).unwrap();
+                assert!($transport.requests()[0].url.query_pairs().any(|(k, v)| k == "kind" && v == "history_expiry"));
+            }
+            "mismatched_reason" => {
+                $transport.push_response(
+                    TransportResponse::json(StatusCode::CONFLICT, &wire["capacity"]).unwrap(),
+                );
+                let error = $finish!($client.tasks().get(id)).unwrap_err();
+                assert_eq!(error.workload_reason(), None);
+                assert_eq!(error.api_response().unwrap().reason.as_deref(), Some("api_capacity_reconciliation_required"));
+            }
+            "legacy_request" => {
+                let mut response = TransportResponse::json(StatusCode::CONFLICT, &wire["legacy_request"]).unwrap();
+                response.headers.insert("x-request-id", "legacy-id".parse().unwrap());
+                $transport.push_response(response);
+                let error = $finish!($client.backups().submit(BackupRequest::default()).idempotency_key("existing").send()).unwrap_err();
+                assert_eq!(error.workload_reason(), Some(WorkloadReason::LegacyRequestUnverifiable));
+                assert_eq!(error.request_id(), Some("legacy-id"));
+                assert_eq!($transport.requests().len(), 1);
+            }
+            "work_budget" => {
+                $transport.push_response(TransportResponse::json(
+                    StatusCode::TOO_MANY_REQUESTS, &wire["work_budget"]
+                ).unwrap());
+                let op = $client.backups().submit(BackupRequest::default()).idempotency_key("existing");
+                let error = $finish!(op.send()).unwrap_err();
+                assert_eq!(error.workload_reason(), Some(WorkloadReason::TaskCapacityCumulativeWork));
+                assert_eq!($transport.requests().len(), 1);
             }
             "capacity" => {
                 let mut response =
@@ -142,6 +244,7 @@ macro_rules! scenario {
                 let len = if case == "empty" { 0 } else { 4 * 1024 * 1024 };
                 $transport.push_response(artifact(vec![0; len]));
                 let stream = $finish!($client.backups().output_stream(id)).unwrap();
+                assert_eq!($transport.requests()[0].headers["accept-encoding"], "identity");
                 assert!(stream.expected_sha256().is_some());
                 let mut sink = vec![];
                 assert_eq!(
@@ -170,6 +273,12 @@ macro_rules! scenario {
                 assert_eq!(std::fs::read(path).unwrap(), b"existing");
                 assert_eq!($transport.requests().len(), 1);
             }
+            "malformed_hex" => {
+                let mut output = TransportResponse::empty(StatusCode::OK);
+                output.headers.insert("x-hubuum-backup-sha256", "+0".repeat(32).parse().unwrap());
+                $transport.push_response(output);
+                assert!($finish!($client.backups().output_stream(id)).is_err());
+            }
             "expired" => {
                 $transport.push_response(TransportResponse::empty(StatusCode::GONE));
                 let err = $finish!($client.exports().output_stream(id))
@@ -184,7 +293,19 @@ macro_rules! scenario {
 
 #[rstest::rstest]
 #[case::discovery("discovery")]
+#[case::partial_discovery("partial_discovery")]
+#[case::task_only("task_only")]
+#[case::work_budget("work_budget")]
 #[case::waiting("waiting")]
+#[case::reused_id("reused_id")]
+#[case::missing_identity("missing_identity")]
+#[case::wrong_id("wrong_id")]
+#[case::submitted_identity("submitted_identity")]
+#[case::mismatched_reason("mismatched_reason")]
+#[case::archive_discovery("archive_discovery")]
+#[case::history_expiry("history_expiry")]
+#[case::legacy_request("legacy_request")]
+#[case::malformed_hex("malformed_hex")]
 #[case::capacity("capacity")]
 #[case::expired_details("expired_details")]
 #[case::changed_request("changed_request")]
@@ -216,7 +337,19 @@ fn blocking_workload(#[case] case: &str) {
 
 #[rstest::rstest]
 #[case::discovery("discovery")]
+#[case::partial_discovery("partial_discovery")]
+#[case::task_only("task_only")]
+#[case::work_budget("work_budget")]
 #[case::waiting("waiting")]
+#[case::reused_id("reused_id")]
+#[case::missing_identity("missing_identity")]
+#[case::wrong_id("wrong_id")]
+#[case::submitted_identity("submitted_identity")]
+#[case::mismatched_reason("mismatched_reason")]
+#[case::archive_discovery("archive_discovery")]
+#[case::history_expiry("history_expiry")]
+#[case::legacy_request("legacy_request")]
+#[case::malformed_hex("malformed_hex")]
 #[case::capacity("capacity")]
 #[case::expired_details("expired_details")]
 #[case::changed_request("changed_request")]
@@ -245,4 +378,56 @@ async fn async_workload(#[case] case: &str) {
         .unwrap()
         .authenticate(Token::new("original-bearer"));
     scenario!(client, transport, finish, case);
+}
+
+#[rstest::rstest]
+#[case::budget("work_budget", 1)]
+#[case::transient("resident", 3)]
+fn blocking_admission_retry(#[case] reason: &str, #[case] calls: usize) {
+    let server = httpmock::MockServer::start();
+    let attempt = server.mock(|when, then| {
+        when.method("POST")
+            .path("/api/v1/backups")
+            .header("idempotency-key", "same");
+        then.status(429).json_body(workload()[reason].clone());
+    });
+    let client = blocking::Client::builder(BaseUrl::new(server.base_url()).unwrap())
+        .build()
+        .unwrap()
+        .authenticate(Token::new("original-bearer"));
+    let error = client
+        .backups()
+        .submit(BackupRequest::default())
+        .idempotency_key("same")
+        .send()
+        .unwrap_err();
+    assert_eq!(error.status(), Some(StatusCode::TOO_MANY_REQUESTS));
+    attempt.assert_calls(calls);
+}
+
+#[rstest::rstest]
+#[case::budget("work_budget", 1)]
+#[case::transient("resident", 3)]
+#[tokio::test]
+async fn async_admission_retry(#[case] reason: &str, #[case] calls: usize) {
+    let server = httpmock::MockServer::start();
+    let attempt = server.mock(|when, then| {
+        when.method("POST")
+            .path("/api/v1/backups")
+            .header("idempotency-key", "same");
+        then.status(429).json_body(workload()[reason].clone());
+    });
+    let client = Client::builder(BaseUrl::new(server.base_url()).unwrap())
+        .build()
+        .unwrap()
+        .authenticate(Token::new("original-bearer"));
+    let error = client
+        .backups()
+        .submit(BackupRequest::default())
+        .idempotency_key("same")
+        .send()
+        .await
+        .unwrap_err();
+    assert_eq!(error.status(), Some(StatusCode::TOO_MANY_REQUESTS));
+    attempt.assert_calls(calls);
 }

@@ -62,8 +62,20 @@ impl Tasks {
         )
     }
 
+    /// Poll by ID, checking the first UUID observed against all later responses.
     pub fn wait(&self, task_id: impl Into<TaskId>) -> TaskWaitOp {
-        TaskWaitOp::new(self.client.clone(), task_id.into())
+        TaskWaitOp::new(
+            self.client.clone(),
+            shared::TaskWaitTarget::new(task_id.into(), None),
+        )
+    }
+
+    /// Wait for a submitted or rediscovered task, checking its UUID from the first poll.
+    pub fn wait_for(&self, task: &TaskResponse) -> TaskWaitOp {
+        TaskWaitOp::new(
+            self.client.clone(),
+            shared::TaskWaitTarget::new(task.id, task.task_identity),
+        )
     }
 
     pub fn query(&self) -> TaskListRequest {
@@ -100,7 +112,7 @@ impl TaskListRequest {
         self
     }
 
-    /// Explicit remote-call target collection.
+    /// Explicit target collection for a remote call or archive query.
     pub fn collection_id(mut self, value: CollectionId) -> Self {
         self.query.collection_id = Some(value);
         self
@@ -202,7 +214,7 @@ impl TaskListRequest {
         self
     }
 
-    /// Output retention state for exports and backups.
+    /// Output retention state for exports, backups, schema profiles and archive queries.
     pub fn output_state(mut self, value: TaskOutputDiscoveryState) -> Self {
         self.query.output_state = Some(value);
         self
@@ -366,20 +378,20 @@ impl TaskListRequest {
 
 pub struct TaskWaitOp {
     pub(super) client: Client<Authenticated>,
-    pub(super) task_id: TaskId,
+    target: shared::TaskWaitTarget,
     pub(super) options: shared::TaskWaitOptions,
 }
 
 impl TaskWaitOp {
     /// Save this ID before starting a wait. Dropping the wait does not cancel the task.
     pub fn task_id(&self) -> TaskId {
-        self.task_id
+        self.target.id()
     }
 
-    pub(super) fn new(client: Client<Authenticated>, task_id: TaskId) -> Self {
+    fn new(client: Client<Authenticated>, target: shared::TaskWaitTarget) -> Self {
         Self {
             client,
-            task_id,
+            target,
             options: shared::TaskWaitOptions::default(),
         }
     }
@@ -399,11 +411,12 @@ impl TaskWaitOp {
         self
     }
 
-    pub fn send(self) -> Result<TaskResponse, ApiError> {
+    pub fn send(mut self) -> Result<TaskResponse, ApiError> {
         let tasks = Tasks::new(self.client.clone());
         let start = std::time::Instant::now();
         loop {
-            let task = tasks.get(self.task_id)?;
+            let task = tasks.get(self.task_id())?;
+            self.target.observe(&task)?;
             if task.status.is_terminal() {
                 return Ok(task);
             }
@@ -413,7 +426,7 @@ impl TaskWaitOp {
                     let elapsed = start.elapsed();
                     if elapsed >= timeout {
                         return Err(ApiError::TaskTimeout {
-                            task_id: self.task_id,
+                            task_id: self.task_id(),
                             timeout,
                         });
                     }

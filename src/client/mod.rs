@@ -490,6 +490,7 @@ mod parity_contract {
             let _ = $module::HistoryRequest::<crate::types::ClassHistory>::all;
             let _ = $module::HistoryRequest::<crate::types::ClassHistory>::include_total;
             let _ = $module::Tasks::lifecycle_capabilities;
+            let _ = $module::Tasks::wait_for;
             let _ = $module::TaskListRequest::task_identity;
             let _ = $module::TaskWaitOp::task_id;
             let _ = |backups: &$module::Backups| {

@@ -630,6 +630,14 @@ impl<S> Client<S> {
                     if attempt < attempts && policy.should_retry_status(response.status()) =>
                 {
                     let delay = policy.delay(attempt, Some(response.headers()));
+                    if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
+                        let url = response.url().clone();
+                        shared::check_capacity_retry(self.check_success(
+                            method,
+                            url.as_str(),
+                            response,
+                        ))?;
+                    }
                     diagnostics::backoff(attempt, delay);
                 }
                 Ok(response) => return Ok(response),
@@ -667,7 +675,16 @@ impl<S> Client<S> {
                 Ok(response)
                     if attempt < attempts && policy.should_retry_status(response.status) =>
                 {
-                    diagnostics::backoff(attempt, policy.delay(attempt, Some(&response.headers)));
+                    let delay = policy.delay(attempt, Some(&response.headers));
+                    if response.status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+                        shared::check_capacity_retry(shared::check_transport_response_success(
+                            method,
+                            request.url.as_str(),
+                            response,
+                            self.options().max_error_body_bytes,
+                        ))?;
+                    }
+                    diagnostics::backoff(attempt, delay);
                 }
                 Ok(response) => return Ok(response),
                 Err(_error) if attempt < attempts => {

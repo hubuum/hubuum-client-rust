@@ -5,8 +5,9 @@ use serde::{Deserialize, Serialize};
 
 use super::{HubuumDateTime, PrincipalId, RestoreId};
 
-/// Latest recognized backup version; format 10 preserves shared computed-definition history.
-pub const CURRENT_BACKUP_VERSION: i32 = 10;
+/// Latest format the client recognizes. The server determines which formats
+/// it can produce and restore. The pinned v0.0.25 server writes format 10.
+pub const CURRENT_BACKUP_VERSION: i32 = 12;
 
 /// Exact phrase required to confirm a destructive full-system restore.
 pub const RESTORE_CONFIRMATION_PHRASE: &str = "REPLACE ALL HUBUUM DATA";
@@ -112,7 +113,8 @@ impl std::fmt::Debug for BackupDocument {
 }
 
 impl BackupDocument {
-    /// Whether the client recognizes this format. Format 10 requires server v0.0.20 or newer.
+    /// Whether the client recognizes this format. Restore compatibility and
+    /// section validation depend on the destination server.
     pub const fn has_supported_version(&self) -> bool {
         matches!(self.backup_version, 6..=CURRENT_BACKUP_VERSION)
     }
@@ -346,13 +348,49 @@ mod tests {
     }
 
     #[rstest::rstest]
+    #[case::logical_identities(11)]
+    #[case::export_artifacts(12)]
+    fn project_backup_sections_round_trip(#[case] version: i32) {
+        // Representative rows for the wire reader. The server validates the
+        // complete manifest, identity references and frame sequence on restore.
+        let mut wire = serde_json::json!({
+            "backup_version": version,
+            "created_at": "2026-12-01T12:34:56+00:00",
+            "source_version": "0.0.27",
+            "state": {"sections": {
+                "query_usage_declarations": [],
+                "collections": [{"id": 7, "logical_identity": {
+                    "subject": {"kind": "resource", "identity": {
+                        "state": "known", "identity": "00000000-0000-4000-8000-000000000001"
+                    }, "version": "00000000-0000-4000-8000-000000000002"},
+                    "references": {}
+                }}]
+            }},
+            "history": {"sections": {"computed_field_history": []}},
+            "manifest": {"item_counts": {"collections": 1}, "exclusions": []}
+        });
+        if version == 12 {
+            wire["history"]["sections"]["export_artifacts"] = serde_json::json!([{
+                "kind": "block", "artifact": "00000000-0000-4000-8000-000000000003",
+                "ordinal": 0, "content": "AAEC"
+            }]);
+            wire["manifest"]["item_counts"]["history.export_artifacts"] = 1.into();
+        }
+        let document: BackupDocument = serde_json::from_value(wire.clone()).unwrap();
+        assert!(document.has_supported_version());
+        assert_eq!(serde_json::to_value(document).unwrap(), wire);
+    }
+
+    #[rstest::rstest]
     #[case(5, false)]
     #[case(6, true)]
     #[case(7, true)]
     #[case(8, true)]
     #[case(9, true)]
     #[case(10, true)]
-    #[case(11, false)]
+    #[case(11, true)]
+    #[case(12, true)]
+    #[case(13, false)]
     fn supported_backup_formats(#[case] version: i32, #[case] supported: bool) {
         let document: BackupDocument = serde_json::from_value(serde_json::json!({
             "backup_version": version,

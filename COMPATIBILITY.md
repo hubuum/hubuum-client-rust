@@ -171,18 +171,24 @@ annotations are retained without requiring a client release.
 ## Project 3 preview
 
 The release target stays at v0.0.25. These convenience APIs also read the
-[Project 3 task contract](https://github.com/hubuum/hubuum/blob/ac2f38980b760c3d89b29cfac9f7da17af92c2b6/docs/task_api.md).
+[Project 3 task contract](https://github.com/hubuum/hubuum/blob/3118331db1c63eaa8853d5b2592f68875673dc6e/docs/task_api.md).
 Check lifecycle capabilities with the current credential. A 404 on discovery
 means the extension is unavailable. Other errors remain visible. Omitted
 administrator fields grant no access. Use UUID filters only when task discovery
 is available. Check the UUID on the returned task before acting on its numeric ID.
-Generated release operations still reflect the pinned server.
+Generated release operations still reflect the pinned server. The task reader
+tolerates the optional `acknowledged` field. This preview has no typed
+acknowledgement operations.
+
+The client recognizes [backup formats 11 and 12](docs/backups-and-computed-fields.md#full-system-backups).
+The pinned v0.0.25 server restores formats 6–10 only.
 
 The receipt fixtures in `tests/fixtures/task_submission_outcomes.json` are from
-[the server tests](https://github.com/hubuum/hubuum/blob/ac2f38980b760c3d89b29cfac9f7da17af92c2b6/tests/fixtures/lifecycle/task_submission_outcomes.json).
-A 409 can mean a changed payload or a reserved key. A recognized 410 means
-details expired. Keep the original key and payload for a safe retry. Generating
-a new key requests new effects. Use the retry hint only when replay is safe.
+[the server tests](https://github.com/hubuum/hubuum/blob/3118331db1c63eaa8853d5b2592f68875673dc6e/tests/fixtures/lifecycle/task_submission_outcomes.json).
+A 409 can mean a changed payload, a reserved key or an unverifiable legacy
+request. A recognized 410 means details expired. Keep the original key and
+payload for a safe retry. Generating a new key requests new effects.
+Use the retry hint only when replay is safe.
 An unavailable identity or reconciliation failure may require operator action.
 
 Use the original response bytes for verification. The project server sends

@@ -10,8 +10,20 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
 
 - Discover lifecycle capabilities, find tasks by stable UUID and inspect waiting
   activity, result windows, admission failures and protected submission receipts.
+- Filter archive queries by collection and output state. Preserve known
+  capabilities when discovery omits other fields.
+- Recognize Project 3 backup formats 11 and 12. Restore them with a compatible
+  server. The pinned v0.0.25 server still writes format 10.
 - Stream exports and backups into a sink with byte count and SHA-256 checks.
   Treat a failed or interrupted transfer as incomplete.
+
+### Changed
+
+- Check task identity while waiting, including when a restored server reuses
+  a numeric task ID. Pass the original task to `wait_for(&task)` to check the
+  UUID on the first poll.
+- Stop retrying submissions when the server reports an exhausted cumulative
+  work budget. Keep the original key when a legacy request cannot be verified.
 
 ## [0.22.0] - 2026-12-11
 

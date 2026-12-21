@@ -1,6 +1,7 @@
 use crate::ApiError;
 use serde::{Deserialize, Serialize};
 use strum::{Display, EnumString};
+use uuid::{Uuid, Variant};
 
 use super::{
     ExportMissingDataPolicy, ExportScopeKind, HubuumDateTime, ImportAtomicity,
@@ -37,7 +38,7 @@ pub enum TaskDiscoveryTarget {
     Unknown,
 }
 
-/// Retention state of an export or backup output. Unknown is distinct from absent output.
+/// Retention state of a task output. Unknown is distinct from absent output.
 #[non_exhaustive]
 #[derive(
     Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq, EnumString, Display,
@@ -411,9 +412,9 @@ pub struct TaskDetails {
 }
 
 /// Stable reference for task discovery across sessions and numeric ID changes.
-#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Serialize, PartialEq, Eq)]
 #[serde(transparent)]
-pub struct TaskIdentity(uuid::Uuid);
+pub struct TaskIdentity(Uuid);
 
 impl std::fmt::Display for TaskIdentity {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -424,11 +425,21 @@ impl std::fmt::Display for TaskIdentity {
 impl std::str::FromStr for TaskIdentity {
     type Err = ApiError;
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        uuid::Uuid::parse_str(value)
+        Uuid::parse_str(value)
+            .ok()
+            .filter(|uuid| uuid.get_variant() == Variant::RFC4122 && uuid.get_version().is_some())
             .map(Self)
-            .map_err(|_| ApiError::InvalidTaskQuery {
-                reason: "expected a task UUID",
+            .ok_or(ApiError::InvalidTaskQuery {
+                reason: "expected a non-nil RFC task UUID",
             })
+    }
+}
+
+impl<'de> Deserialize<'de> for TaskIdentity {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        String::deserialize(deserializer)?
+            .parse()
+            .map_err(serde::de::Error::custom)
     }
 }
 
@@ -478,7 +489,7 @@ pub enum ArchiveResult {
     Unknown,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum LifecycleAvailability {
@@ -486,11 +497,13 @@ pub enum LifecycleAvailability {
     Disabled,
     Unconfigured,
     Unsupported,
+    #[default]
     #[serde(other)]
     Unknown,
 }
 
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
+#[serde(default)]
 #[non_exhaustive]
 pub struct ArchiveQueryModes {
     pub exact_version: LifecycleAvailability,
@@ -499,7 +512,8 @@ pub struct ArchiveQueryModes {
     pub predicate: LifecycleAvailability,
 }
 
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
+#[serde(default)]
 #[non_exhaustive]
 pub struct HistoryManagementCapabilities {
     pub list_policies: LifecycleAvailability,
@@ -512,17 +526,18 @@ pub struct HistoryManagementCapabilities {
     pub manage_holds: LifecycleAvailability,
     pub size_accounting: LifecycleAvailability,
     pub run_hot_expiry: LifecycleAvailability,
-    pub max_request_bytes: u64,
-    pub max_preview_rows: u32,
-    pub max_preview_samples: u64,
-    pub preview_lifetime_seconds: i64,
-    pub warm_filesystem_configured: bool,
-    pub warm_filesystem_readers: u64,
+    pub max_request_bytes: Option<u64>,
+    pub max_preview_rows: Option<u32>,
+    pub max_preview_samples: Option<u64>,
+    pub preview_lifetime_seconds: Option<i64>,
+    pub warm_filesystem_configured: Option<bool>,
+    pub warm_filesystem_readers: Option<u64>,
     pub cold_retrieval: LifecycleAvailability,
 }
 
 /// Scoped to the current credential. Omitted admin fields do not confer access.
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
+#[serde(default)]
 #[non_exhaustive]
 pub struct LifecycleCapabilities {
     pub task_discovery: LifecycleAvailability,
@@ -821,9 +836,19 @@ mod tests {
         assert!(serde_json::from_value::<super::TaskTraceId>(serde_json::json!(input)).is_err());
     }
 
+    #[rstest::rstest]
+    #[case::nil("00000000-0000-0000-0000-000000000000")]
+    #[case::non_rfc_variant("00000000-0000-4000-0000-000000000001")]
+    #[case::unknown_version("00000000-0000-f000-8000-000000000001")]
+    fn task_identity_rejects_invalid_logical_identities(#[case] raw: &str) {
+        assert!(raw.parse::<TaskIdentity>().is_err());
+        assert!(serde_json::from_value::<TaskIdentity>(serde_json::json!(raw)).is_err());
+    }
+
     #[test]
     fn discovery_identities_validate_and_serialize() {
         use super::*;
+
         let trace = TaskTraceId::new("0123456789ABCDEF0123456789ABCDEF").unwrap();
         assert_eq!(trace.as_str(), "0123456789abcdef0123456789abcdef");
         assert_eq!(serde_json::to_value(&trace).unwrap(), trace.as_str());

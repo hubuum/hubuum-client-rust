@@ -158,7 +158,7 @@ impl SchemaProfileRunOp {
         let task = schema
             .client
             .tasks()
-            .wait(task.id)
+            .wait_for(&task)
             .with_options(self.wait_options)
             .send()
             .await?;

@@ -184,8 +184,21 @@ storage after a system failure.
 Use `client.tasks().lifecycle_capabilities()` to discover optional support.
 Keep the submission's `task_identity` when present. After signing in again use
 `client.tasks().query().task_identity(identity).list()` and check the identity
-before waiting on the returned numeric ID. Call `task_id()` before consuming a
-wait operation. Ending the wait locally leaves server work running.
+before calling `client.tasks().wait_for(&task)`. This checks the numeric ID
+and any known UUID from the first poll. The existing `wait(id)` helper pins
+the first UUID it sees. Either wait returns `ApiError::TaskIdentityMismatch`
+if the numeric ID changes or a known UUID changes or disappears. Rediscover
+the original UUID before acting. Older servers without task UUIDs support
+numeric ID checks only.
+
+Call `task_id()` before consuming a wait operation. Ending the wait locally
+leaves server work running.
+
+When task discovery is available, `TaskKind::ArchiveQuery` supports both
+`collection_id` and `output_state` in the same query. `TaskKind::HistoryExpiry`
+also works as a kind filter. Enable only capabilities explicitly marked
+`LifecycleAvailability::Available`. Missing modes are `Unknown` and omitted
+administrator limits are `None`.
 
 `TaskStatus::Waiting` is nonterminal. Check `TaskResponse.observation` for
 persisted activity and `progress.known_total()` before computing percentages.

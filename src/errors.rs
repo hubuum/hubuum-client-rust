@@ -28,7 +28,38 @@ pub enum WorkloadReason {
     ApiCapacityReconciliationRequired,
     IdempotencyKeyConflict,
     IdempotencyKeyReserved,
+    LegacyRequestUnverifiable,
     TaskDetailsExpired,
+}
+
+impl WorkloadReason {
+    fn status(self) -> StatusCode {
+        match self {
+            Self::TaskCapacityDeployment
+            | Self::TaskCapacityPrincipal
+            | Self::TaskCapacityKind
+            | Self::TaskCapacityPrincipalKind
+            | Self::TaskCapacityCollection
+            | Self::TaskCapacityInternal
+            | Self::TaskCapacityResidentBytes
+            | Self::TaskCapacityCumulativeWork
+            | Self::ApiCapacityDeployment
+            | Self::ApiCapacityPrincipal => StatusCode::TOO_MANY_REQUESTS,
+            Self::TaskCapacityIdentityUnavailable
+            | Self::TaskCapacityReconciliationRequired
+            | Self::ApiCapacityIdentityUnavailable
+            | Self::ApiCapacityReconciliationRequired => StatusCode::SERVICE_UNAVAILABLE,
+            Self::ApiCapacityInputBytes
+            | Self::ApiCapacityCandidates
+            | Self::ApiCapacitySourceBytes
+            | Self::ApiCapacityOutputBytes => StatusCode::PAYLOAD_TOO_LARGE,
+            Self::ApiCapacityDeadlineExceeded => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::IdempotencyKeyConflict
+            | Self::IdempotencyKeyReserved
+            | Self::LegacyRequestUnverifiable => StatusCode::CONFLICT,
+            Self::TaskDetailsExpired => StatusCode::GONE,
+        }
+    }
 }
 
 /// A recognized submission. Its receipt expiry is not a result availability deadline.
@@ -232,6 +263,9 @@ pub enum ApiError {
         task_id: crate::types::TaskId,
         timeout: std::time::Duration,
     },
+
+    #[error("Task {task_id} no longer matches the expected identity")]
+    TaskIdentityMismatch { task_id: crate::types::TaskId },
 
     #[error("Task {task_id} completed unsuccessfully with status {status}")]
     TaskUnsuccessful {
@@ -460,6 +494,10 @@ impl std::fmt::Debug for ApiError {
                 .field("task_id", task_id)
                 .field("timeout", timeout)
                 .finish(),
+            Self::TaskIdentityMismatch { task_id } => f
+                .debug_struct("TaskIdentityMismatch")
+                .field("task_id", task_id)
+                .finish(),
             Self::TaskUnsuccessful { task_id, status } => f
                 .debug_struct("TaskUnsuccessful")
                 .field("task_id", task_id)
@@ -571,6 +609,7 @@ impl ApiError {
                 reason.starts_with("api_capacity_")
                     || reason.starts_with("task_capacity_")
                     || reason.starts_with("idempotency_key_")
+                    || reason == "legacy_request_unverifiable"
                     || reason == "task_details_expired"
             })
         {
@@ -590,15 +629,15 @@ impl ApiError {
         }
     }
 
+    /// Return a typed reason only for a recognized HTTP status and reason pair.
     pub fn workload_reason(&self) -> Option<WorkloadReason> {
-        self.api_response()?.reason?.parse().ok()
+        let reason: WorkloadReason = self.api_response()?.reason?.parse().ok()?;
+        (self.status()? == reason.status()).then_some(reason)
     }
 
     /// Recognize only an explicit HTTP 410 receipt. Never resubmit automatically.
     pub fn expired_task_receipt(&self) -> Option<ExpiredTaskReceipt> {
-        if self.status()? != StatusCode::GONE
-            || self.workload_reason()? != WorkloadReason::TaskDetailsExpired
-        {
+        if self.workload_reason()? != WorkloadReason::TaskDetailsExpired {
             return None;
         }
         serde_json::from_str(self.response_body()?).ok()

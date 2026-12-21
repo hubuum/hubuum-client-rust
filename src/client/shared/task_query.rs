@@ -4,8 +4,9 @@ use crate::{
     ApiError, ClassId, ClassRelationId, CollectionId, ComputationRevision, ExportScopeKind,
     ExportTemplateId, HubuumDateTime, ImportAtomicity, ImportCollisionPolicy,
     ImportPermissionPolicy, ObjectId, ObjectRelationId, PrincipalId, QueryFilter, RemoteTargetId,
-    SchemaRevision, SchemaWorkKind, SchemaWorkStatus, TaskKind, TaskOutputDiscoveryState,
-    TaskRemoteSideEffectState, TaskStatus, TaskTerminalReason, TaskTraceId,
+    SchemaRevision, SchemaWorkKind, SchemaWorkStatus, TaskIdentity, TaskKind,
+    TaskOutputDiscoveryState, TaskRemoteSideEffectState, TaskStatus, TaskTerminalReason,
+    TaskTraceId,
 };
 
 #[derive(Clone)]
@@ -16,7 +17,7 @@ pub(crate) enum TaskRelationTarget {
 
 #[derive(Clone, Default)]
 pub(crate) struct TaskQuery {
-    pub(crate) task_identity: Option<crate::TaskIdentity>,
+    pub(crate) task_identity: Option<TaskIdentity>,
     pub(crate) class_id: Option<ClassId>,
     pub(crate) object_id: Option<ObjectId>,
     pub(crate) collection_id: Option<CollectionId>,
@@ -199,7 +200,8 @@ impl TaskQuery {
 
     fn validate_kinds(&self) -> Result<(), ApiError> {
         use TaskKind::{
-            Backup, Export, Import, Reindex, RemoteCall, SchemaProfiling, SchemaValidation,
+            ArchiveQuery, Backup, Export, HistoryExpiry, Import, Reindex, RemoteCall,
+            SchemaProfiling, SchemaValidation,
         };
         let mut applicable = vec![
             Import,
@@ -209,6 +211,8 @@ impl TaskQuery {
             RemoteCall,
             SchemaValidation,
             SchemaProfiling,
+            HistoryExpiry,
+            ArchiveQuery,
         ];
         let groups: &[(bool, &[TaskKind])] = &[
             (
@@ -221,10 +225,10 @@ impl TaskQuery {
             (
                 self.remote_target_id.is_some()
                     || self.remote_side_effect_state.is_some()
-                    || self.collection_id.is_some()
                     || self.relation.is_some(),
                 &[RemoteCall],
             ),
+            (self.collection_id.is_some(), &[RemoteCall, ArchiveQuery]),
             (
                 self.export_scope_kind.is_some()
                     || self.export_template_id.is_some()
@@ -243,7 +247,7 @@ impl TaskQuery {
             (self.backup_include_history.is_some(), &[Backup]),
             (
                 self.output_state.is_some(),
-                &[Export, Backup, SchemaProfiling],
+                &[Export, Backup, SchemaProfiling, ArchiveQuery],
             ),
             (
                 self.class_id.is_some(),
@@ -291,6 +295,31 @@ fn filter_set<T: ToString>(values: impl IntoIterator<Item = T>) -> String {
         }
     }
     unique.join(",")
+}
+
+/// Numeric IDs can be reused after restore. Once a UUID is known, never
+/// accept a poll that loses or changes that proof of identity.
+pub(crate) struct TaskWaitTarget {
+    id: TaskId,
+    identity: Option<TaskIdentity>,
+}
+
+impl TaskWaitTarget {
+    pub(crate) fn new(id: TaskId, identity: Option<TaskIdentity>) -> Self {
+        Self { id, identity }
+    }
+
+    pub(crate) fn id(&self) -> TaskId {
+        self.id
+    }
+
+    pub(crate) fn observe(&mut self, task: &TaskResponse) -> Result<(), ApiError> {
+        if self.id != task.id || (self.identity.is_some() && self.identity != task.task_identity) {
+            return Err(ApiError::TaskIdentityMismatch { task_id: self.id });
+        }
+        self.identity = task.task_identity;
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
