@@ -303,7 +303,7 @@ impl Client<Unauthenticated> {
         let result = client
             .request_with_endpoint::<EmptyPostParams, serde_json::Value>(
                 reqwest::Method::GET,
-                &Endpoint::LoginWithToken,
+                &Endpoint::SessionValidate,
                 UrlParams::default(),
                 vec![],
                 EmptyPostParams,
@@ -316,7 +316,7 @@ impl Client<Unauthenticated> {
             client
                 .request_with_endpoint::<EmptyPostParams, serde_json::Value>(
                     reqwest::Method::GET,
-                    &Endpoint::SessionValidate,
+                    &Endpoint::LoginWithToken,
                     UrlParams::default(),
                     vec![],
                     EmptyPostParams,

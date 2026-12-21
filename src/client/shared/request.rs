@@ -5,7 +5,7 @@ use crate::endpoints::Endpoint;
 use crate::{ApiError, BaseUrl, QueryFilter, Token};
 use reqwest::{
     Method,
-    header::{AUTHORIZATION, CONTENT_TYPE, HeaderName, HeaderValue},
+    header::{ACCEPT_ENCODING, AUTHORIZATION, CONTENT_TYPE, HeaderName, HeaderValue},
 };
 use serde::Serialize;
 
@@ -46,8 +46,17 @@ impl<T: Serialize> EndpointRequest<'_, T> {
                 .iter()
                 .map(|(name, value)| (*name, value.as_str())),
         )?;
-        let plan =
+        let mut plan =
             build_request_plan(&self.method, &url, &self.body, token.as_str(), self.headers)?;
+        if matches!(
+            self.endpoint,
+            Endpoint::ExportOutput | Endpoint::BackupOutput
+        ) {
+            // The digest covers the original bytes, including when another
+            // dependency enables automatic decoding on reqwest.
+            plan.headers
+                .insert(ACCEPT_ENCODING, HeaderValue::from_static("identity"));
+        }
         Ok(PreparedRequest {
             plan,
             has_idempotency_key,

@@ -87,6 +87,10 @@ compile time. `authenticate(token)` attaches a token without a validation call;
 it is intended for custom transports and environments where the first API call
 is the validation boundary.
 
+`login_with_token(token)` first validates the token on `/api/v1/auth/validate`.
+Only a 404 triggers the legacy v0 route. A rejected token returns the
+authentication error immediately.
+
 Credential creation and renewal on newer servers can additionally require
 [fresh password approval](credential-approvals.md). Use an unscoped human session
 and collect that human's current password when a mutation error's

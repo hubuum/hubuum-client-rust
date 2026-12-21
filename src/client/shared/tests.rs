@@ -589,3 +589,31 @@ fn future_retry_after_date_uses_the_remaining_delay() {
         Some(std::time::Duration::from_secs(90))
     );
 }
+
+#[rstest::rstest]
+#[case::items("items")]
+#[case::cancellation("cancellation")]
+#[case::status("status")]
+#[case::phase("phase")]
+fn adaptive_polling_ignores_renewals_and_resets_for_progress(#[case] change: &str) {
+    use std::time::Duration;
+    let wire: Value =
+        serde_json::from_str(include_str!("../../../tests/fixtures/workload.json")).unwrap();
+    let mut task: TaskResponse = serde_json::from_value(wire["waiting"].clone()).unwrap();
+    let mut schedule = PollSchedule::new(TaskWaitOptions::default().adaptive());
+    for seconds in [1, 2, 4, 5, 5] {
+        let delay = schedule.next(&task);
+        assert!(
+            (Duration::from_millis(seconds * 900)..=Duration::from_secs(seconds)).contains(&delay)
+        );
+        task.observation.as_mut().unwrap().updated_at = task.created_at.clone();
+    }
+    match change {
+        "items" => task.progress.processed_items += 1,
+        "cancellation" => task.cancel_requested_at = Some(task.created_at.clone()),
+        "status" => task.status = crate::TaskStatus::Running,
+        "phase" => task.observation.as_mut().unwrap().activity = crate::TaskActivity::Processing,
+        _ => unreachable!(),
+    }
+    assert!(schedule.next(&task) <= Duration::from_secs(1));
+}

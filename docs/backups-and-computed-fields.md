@@ -9,8 +9,18 @@ blocking equivalents.
 
 Backups are administrator-only task operations. `run()` submits the task, waits
 for a successful terminal state, and decodes the resulting versioned backup
-document. Hubuum v0.0.20 produces backup format 10 and accepts formats 6–10.
-`CURRENT_BACKUP_VERSION` is 10, and `has_supported_version()` accepts 6–10.
+document. The pinned Hubuum v0.0.25 server writes format 10 and accepts
+formats 6–10 for restore.
+
+The Project 3 client recognizes formats 6–12. `CURRENT_BACKUP_VERSION` is 12.
+`has_supported_version()` checks the format number only. Format 11 preserves
+logical identities. Format 12 adds retained export artifacts in
+`history.sections.export_artifacts`. Restore these backups on a matching
+Project 3 server that can validate the sections, manifest and independent
+recovery state. Keep the original bytes with `output_stream()` for digest
+verification. Serializing the decoded document can change byte order and
+timestamp formatting.
+
 Format 10 adds shared computed-definition history. Older
 servers cannot restore it; upgrade the restore executor with the server.
 Format 9 retains logical query-usage declarations and their provenance; native

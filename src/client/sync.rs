@@ -80,6 +80,7 @@ struct DeleteResponse;
 pub struct EmptyPostParams;
 
 pub struct ExportOutputReader {
+    integrity: shared::Integrity,
     pub content_type: ExportContentType,
     pub content_length: Option<u64>,
     body: StreamingResponse,
@@ -87,12 +88,29 @@ pub struct ExportOutputReader {
 
 impl std::io::Read for ExportOutputReader {
     fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
-        std::io::Read::read(&mut self.body, buffer)
+        if buffer.is_empty() {
+            return Ok(0);
+        }
+        if self.integrity.done() {
+            return self.integrity.finish().map(|()| 0);
+        }
+        let n = std::io::Read::read(&mut self.body, buffer).inspect_err(|e| {
+            if e.kind() != std::io::ErrorKind::Interrupted {
+                self.integrity.fail();
+            }
+        })?;
+        if n == 0 {
+            self.integrity.finish()?;
+        } else {
+            self.integrity.update(&buffer[..n])?;
+        }
+        Ok(n)
     }
 }
 
 impl ExportOutputReader {
     pub fn download_to<W: std::io::Write>(mut self, writer: &mut W) -> Result<u64, ApiError> {
+        self.integrity.require_fresh()?;
         let written = std::io::copy(&mut self, writer)?;
         writer.flush()?;
         Ok(written)
@@ -140,8 +158,10 @@ mod download_tests {
     fn output(body: impl std::io::Read + Send + Sync + 'static) -> ExportOutputReader {
         ExportOutputReader {
             content_type: ExportContentType::default(),
+            integrity: super::shared::Integrity::default(),
             content_length: None,
             body: StreamingResponse {
+                status: reqwest::StatusCode::OK,
                 headers: reqwest::header::HeaderMap::new(),
                 content_length: None,
                 body: Box::new(body),
@@ -195,8 +215,10 @@ mod download_tests {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct ClientRuntime {
+    request_timeout: std::time::Duration,
+    wait_budget: Option<shared::WaitDeadline>,
     http_client: reqwest::blocking::Client,
     transport: Option<Arc<dyn super::transport::BlockingTransport>>,
     base_url: BaseUrl,
@@ -338,6 +360,9 @@ impl ClientBuilder {
 
         Ok(Client {
             runtime: Arc::new(ClientRuntime {
+                // Match reqwest's blocking default when applying a shorter wait budget.
+                request_timeout: self.timeout.unwrap_or(std::time::Duration::from_secs(30)),
+                wait_budget: None,
                 http_client,
                 transport: self.transport,
                 base_url: self.base_url,
@@ -569,6 +594,7 @@ impl<T> ResponseHandler for Client<T> {
         response: Response,
     ) -> Result<Response, ApiError> {
         if !response.status().is_success() {
+            let headers = response.headers().clone();
             let status = response.status();
             let body =
                 shared::read_blocking_body_preview(response, self.options().max_error_body_bytes);
@@ -579,13 +605,23 @@ impl<T> ResponseHandler for Client<T> {
                 status,
                 message: error_message,
                 body,
-            });
+            }
+            .with_workload_headers(&headers));
         }
         Ok(response)
     }
 }
 
 impl<S> Client<S> {
+    fn retry_backoff(&self, attempt: usize, delay: std::time::Duration) -> Result<(), ApiError> {
+        let delay = match self.runtime.wait_budget {
+            Some(budget) => budget.bound(delay)?,
+            None => delay,
+        };
+        diagnostics::backoff(attempt, delay);
+        Ok(())
+    }
+
     fn send_with_retry(
         &self,
         method: &reqwest::Method,
@@ -603,17 +639,31 @@ impl<S> Client<S> {
             let Some(attempt_request) = request.try_clone() else {
                 return Ok(TraceSpan::attempt(method, attempt, "reqwest").send(|| request.send())?);
             };
+            let attempt_request = match self.runtime.wait_budget {
+                Some(budget) => {
+                    attempt_request.timeout(budget.bound(self.runtime.request_timeout)?)
+                }
+                None => attempt_request,
+            };
             match TraceSpan::attempt(method, attempt, "reqwest").send(|| attempt_request.send()) {
                 Ok(response)
                     if attempt < attempts && policy.should_retry_status(response.status()) =>
                 {
                     let delay = policy.delay(attempt, Some(response.headers()));
-                    diagnostics::backoff(attempt, delay);
+                    if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
+                        let url = response.url().clone();
+                        shared::check_capacity_retry(self.check_success(
+                            method,
+                            url.as_str(),
+                            response,
+                        ))?;
+                    }
+                    self.retry_backoff(attempt, delay)?;
                 }
                 Ok(response) => return Ok(response),
                 Err(_error) if attempt < attempts => {
                     let delay = policy.delay(attempt, None);
-                    diagnostics::backoff(attempt, delay);
+                    self.retry_backoff(attempt, delay)?;
                 }
                 Err(error) => {
                     return Err(ApiError::retry_exhausted(attempts, error));
@@ -639,17 +689,29 @@ impl<S> Client<S> {
         };
 
         for attempt in 1..=attempts {
+            if let Some(budget) = self.runtime.wait_budget {
+                budget.remaining()?;
+            }
             match TraceSpan::attempt(method, attempt, "custom")
                 .send(|| transport.execute(request.clone()))
             {
                 Ok(response)
                     if attempt < attempts && policy.should_retry_status(response.status) =>
                 {
-                    diagnostics::backoff(attempt, policy.delay(attempt, Some(&response.headers)));
+                    let delay = policy.delay(attempt, Some(&response.headers));
+                    if response.status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+                        shared::check_capacity_retry(shared::check_transport_response_success(
+                            method,
+                            request.url.as_str(),
+                            response,
+                            self.options().max_error_body_bytes,
+                        ))?;
+                    }
+                    self.retry_backoff(attempt, delay)?;
                 }
                 Ok(response) => return Ok(response),
                 Err(_error) if attempt < attempts => {
-                    diagnostics::backoff(attempt, policy.delay(attempt, None));
+                    self.retry_backoff(attempt, policy.delay(attempt, None))?;
                 }
                 Err(error) => {
                     return Err(ApiError::RetryExhausted {

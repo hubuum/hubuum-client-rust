@@ -73,7 +73,11 @@ mod credentials;
 pub(crate) use credentials::*;
 
 mod download;
+#[cfg(any(feature = "async", feature = "blocking"))]
+mod integrity;
 pub(crate) use download::*;
+#[cfg(any(feature = "async", feature = "blocking"))]
+pub(crate) use integrity::Integrity;
 
 mod handle;
 pub use handle::*;

@@ -60,7 +60,7 @@ let export = client
     .send()?;
 
 let task = client.exports().submit(request).send()?;
-let task = client.tasks().wait(task.id).send()?;
+let task = client.tasks().wait_for(&task).send()?;
 let output = client.exports().output(task.id)?;
 ```
 
@@ -178,3 +178,133 @@ download leaves an existing destination unchanged and removes the partial
 temporary file. The helper does not call `fsync`/`sync_all`; successful return
 does not guarantee that the file or containing directory has reached durable
 storage after a system failure.
+
+## Project 3 task and download helpers
+
+### Save a reference and resume after reconnecting
+
+Keep the submission’s `task_identity` UUID when present. Numeric IDs can change
+on restore. For a saved UUID use `client.tasks().find_by_identity(identity)` to
+inspect one task or `wait_by_identity(identity)` to wait. Both return `None` if
+the task is inaccessible, unknown or no longer retained. The wait uses that
+first lookup as its first observation, so an already terminal task needs
+one request.
+
+```rust
+let Some(task) = client.tasks()
+    .wait_by_identity(identity)
+    .adaptive_polling()
+    .send().await?
+else {
+    return Ok(());
+};
+
+if task.status.is_success() {
+    let guarded = client.tasks().guarded(&task).await?;
+    guarded.export_output_stream().await?
+        .download_to_path("export.json").await?;
+}
+```
+
+For a new submission use `client.tasks().wait_for(&task)` to check the numeric
+ID and any known UUID starting with the first poll. The existing `wait(id)`
+pins the first UUID it sees. A changed ID or the loss or replacement of a known UUID returns
+`ApiError::TaskIdentityMismatch`. Older servers without UUIDs support numeric
+checks only. Call `send_ref()` on a mutable wait to keep access to `task_id()`
+and `task_identity()` after an error or interruption.
+
+The default interval is one second. Opt into `adaptive_polling()` to double
+the delay while progress, activity, cancellation and status are unchanged.
+The cap is five seconds, with up to 10% jitter subtracted to spread requests.
+A timestamp change alone does not reset the delay. Use `poll_interval(delay)`
+afterwards to restore a fixed interval.
+
+The default wait budget is five minutes, including any UUID lookup and status
+request retries. With `timeout(Some(Duration::ZERO))` the client checks once
+using the normal request timeout. Use `timeout(None)` to wait indefinitely.
+An in-flight custom blocking transport must enforce its own I/O timeout.
+A late response is discarded. Neither a timeout nor dropping the wait cancels
+server work.
+
+### Guard operations against numeric ID reuse
+
+`client.tasks().guarded(&task)` checks for a UUID and discovers support for
+`task_identity_precondition` using the same authenticated client. It requires
+`available` and fails before sending the operation if discovery fails or
+support is unknown. A guarded handle sends the expected UUID for
+`backup_output()`, `export_output()`, `backup_output_stream()`,
+`export_output_stream()`, `events()`, `import_results()`, `cancel(request)`
+and `acknowledge()`. This includes every cursor page. A 404
+can mean the identity no longer matches. Rediscover the original UUID after
+reconnecting. Avoid retrying with a numeric ID alone.
+
+Acknowledging a terminal task marks it reviewed for all readers. To list
+outstanding completed tasks, use
+`client.tasks().query().terminal(true).acknowledged(false)`. A missing
+`TaskResponse.acknowledged` means the server did not supply review state.
+
+When task discovery is available, `TaskKind::ArchiveQuery` supports both
+`collection_id` and `output_state` in the same query. `TaskKind::HistoryExpiry`
+also works as a kind filter. Enable only capabilities explicitly marked
+`LifecycleAvailability::Available`. Missing modes are `Unknown` and omitted
+administrator limits are `None`.
+
+`TaskStatus::Waiting` is nonterminal. Check `TaskResponse.observation` for
+persisted activity and `progress.known_total()` before computing percentages.
+Compare the execution deadline and the separate result expiry when returning
+later. HTTP failures retain status and body accessors. Check `workload_reason()`,
+`expired_task_receipt()`, `retry_after()`, `request_id()` and `correlation_id()`
+for [submission outcomes](../COMPATIBILITY.md#project-3-preview).
+
+### Submit, wait and stream
+
+For large outputs use `send_to_path(path)` on a backup, direct export or
+template export run. This streams the original bytes past the default 16 MiB
+buffer limit. The result contains the terminal task, `bytes_written` and
+`verified_sha256`. When the task supplies a UUID these helpers require a
+guarded download. Older servers without UUIDs use the numeric route. Backups
+and guarded exports require a digest. Legacy exports without one return
+`verified_sha256: None`.
+
+```rust
+let (tx, rx) = std::sync::mpsc::channel();
+let result = client.backups()
+    .run(hubuum_client::BackupRequest::default())
+    .on_submitted(move |task| {
+        let _ = tx.send((task.id, task.task_identity));
+    })
+    .adaptive_polling()
+    .send_to_path("backup.json")
+    .await;
+
+// Keep this reference even if waiting or downloading failed.
+let reference = rx.try_recv().ok();
+let receipt = result?;
+```
+
+The optional callback runs once when submission returns successfully, before
+polling starts. Keep it short. For recovery across process exits, save the
+reference durably. An interrupted download must restart from byte zero.
+
+Use `send_to(&mut writer)` for a caller-owned sink. Commit the sink only on
+success and discard partial output on error. The existing `.run(...).send()`
+helpers buffer the result. Automatic output reads and import result pages
+require the same identity check whenever a UUID is known. Upgrade intermediate
+preview servers that return UUIDs without advertising the check. For older
+servers with no UUID the client continues to use numeric routes.
+Explicit `output(id)`, `output_stream(id)` and `results(id)` are numeric lookups.
+
+Check `expected_sha256()` before
+consuming the stream if a digest is required. Streaming backup downloads always
+require one. The async version awaits each write. Both modes report a late
+integrity failure at EOF. Read through EOF or use `download_to` on a fresh
+stream. Only commit a caller-owned sink after success. The path helper replaces
+an existing destination only after successful verification and flush.
+
+```rust
+let stream = client.backups().output_stream(task.id).await?;
+let written = stream.download_to_path("backup.json").await?;
+```
+
+The blocking client uses the same methods without `.await`. The buffered JSON
+and rendered output helpers are unchanged.

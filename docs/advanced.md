@@ -5,7 +5,10 @@
 Replay-safe requests retry `408`, `429`, `502`, `503`, and `504` responses with
 jittered exponential backoff and `Retry-After` support. `GET`, `HEAD`, and
 `OPTIONS` are replay-safe; mutating requests retry only when an idempotency key
-is present. Configure or disable the policy on the client builder:
+is present. A recognized `task_capacity_cumulative_work` response stops retries
+even on HTTP 429. Reduce the request or ask an administrator to change the
+work budget before submitting again. Configure or disable the policy on the
+client builder as follows.
 
 ```rust
 use std::time::Duration;

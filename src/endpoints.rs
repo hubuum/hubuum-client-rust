@@ -64,6 +64,7 @@ pub enum Endpoint {
     MetaDb,
     MetaTasks,
     ClientConfig,
+    LifecycleConfig,
     SearchHydration,
     AdminConfig,
     RuntimeSettingsSchema,
@@ -201,6 +202,7 @@ pub enum Endpoint {
     ClassSchemaTask,
     ClassSchemaReport,
     TaskCancel,
+    TaskAcknowledge,
     Events,
     CollectionEventSinks,
     CollectionEventSinksById,
@@ -259,6 +261,7 @@ impl Endpoint {
             Endpoint::MetaDb => "/api/v0/meta/db",
             Endpoint::MetaTasks => "/api/v0/meta/tasks",
             Endpoint::ClientConfig => "/api/v1/config",
+            Endpoint::LifecycleConfig => "/api/v1/config/lifecycle",
             Endpoint::SearchHydration => "/api/v1/search/hydrate",
             Endpoint::AdminConfig => "/api/v1/admin/config",
             Endpoint::RuntimeSettingsSchema => "/api/v1/admin/runtime-settings/schema",
@@ -485,6 +488,7 @@ impl Endpoint {
             Endpoint::ClassSchemaReport => {
                 "/api/v1/classes/{class_id}/schema/tasks/{task_id}/report"
             }
+            Endpoint::TaskAcknowledge => "/api/v1/tasks/{task_id}/acknowledge",
             Endpoint::TaskCancel => "/api/v1/tasks/{task_id}/cancel",
             Endpoint::Events => "/api/v1/events",
             Endpoint::CollectionEventSinks => "/api/v1/collections/{collection_id}/event-sinks",
@@ -563,7 +567,10 @@ mod test {
             .collect::<std::collections::BTreeSet<_>>();
 
         // Legacy authentication routes remain explicitly outside the versioned snapshot.
-        let legacy_paths = [
+        let outside_release = [
+            // Project 3 extensions remain opt-in until covered by a release.
+            "/api/v1/config/lifecycle",
+            "/api/v1/tasks/{task_id}/acknowledge",
             "/api/v0/auth/login",
             "/api/v0/auth/logout",
             "/api/v0/auth/logout/token",
@@ -579,7 +586,7 @@ mod test {
                 .difference(&spec_paths)
                 .copied()
                 .collect::<std::collections::BTreeSet<_>>(),
-            legacy_paths
+            outside_release
         );
         assert_eq!(
             spec_paths

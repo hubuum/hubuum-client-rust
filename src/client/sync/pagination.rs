@@ -59,6 +59,7 @@ pub struct CursorRequest<T> {
     pub(super) endpoint: Endpoint,
     pub(super) query_params: Vec<QueryFilter>,
     pub(super) url_params: UrlParams,
+    pub(super) expected_task_identity: Option<crate::TaskIdentity>,
     pub(super) name_route_fallback: Option<NameRouteFallback>,
     pub(super) _phantom: PhantomData<T>,
 }
@@ -70,6 +71,7 @@ impl<T> CursorRequest<T> {
             endpoint,
             query_params: Vec::new(),
             url_params,
+            expected_task_identity: None,
             name_route_fallback: None,
             _phantom: PhantomData,
         }
@@ -273,13 +275,14 @@ where
             Some(fallback) => fallback.resolve(&self.client)?,
             None => (self.endpoint, self.url_params),
         };
-        let raw = self.client.request_with_endpoint_raw(
-            reqwest::Method::GET,
-            &endpoint,
+        let raw = self.client.request_endpoint(shared::EndpointRequest {
+            method: reqwest::Method::GET,
+            endpoint: &endpoint,
             url_params,
-            self.query_params,
-            EmptyPostParams,
-        )?;
+            query_params: self.query_params,
+            body: EmptyPostParams,
+            headers: &shared::task_headers(self.expected_task_identity),
+        })?;
         shared::parse_page_response(&reqwest::Method::GET, raw)
     }
 
@@ -300,6 +303,7 @@ where
                 endpoint: request.endpoint,
                 query_params: request.query_params.clone(),
                 url_params: request.url_params.clone(),
+                expected_task_identity: request.expected_task_identity,
                 name_route_fallback: request.name_route_fallback.clone(),
                 _phantom: PhantomData,
             }
@@ -360,6 +364,7 @@ impl<T: DeserializeOwned> Iterator for CursorPageIterator<T> {
             endpoint: self.request.endpoint,
             query_params: self.request.query_params.clone(),
             url_params: self.request.url_params.clone(),
+            expected_task_identity: self.request.expected_task_identity,
             name_route_fallback: self.request.name_route_fallback.clone(),
             _phantom: PhantomData,
         }

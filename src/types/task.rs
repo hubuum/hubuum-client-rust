@@ -1,6 +1,7 @@
 use crate::ApiError;
 use serde::{Deserialize, Serialize};
 use strum::{Display, EnumString};
+use uuid::{Uuid, Variant};
 
 use super::{
     ExportMissingDataPolicy, ExportScopeKind, HubuumDateTime, ImportAtomicity,
@@ -37,7 +38,7 @@ pub enum TaskDiscoveryTarget {
     Unknown,
 }
 
-/// Retention state of an export or backup output. Unknown is distinct from absent output.
+/// Retention state of a task output. Unknown is distinct from absent output.
 #[non_exhaustive]
 #[derive(
     Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq, EnumString, Display,
@@ -232,6 +233,8 @@ pub enum TaskKind {
     // Keep the existing fallback's numeric discriminant stable.
     SchemaValidation = 6,
     SchemaProfiling = 7,
+    HistoryExpiry = 8,
+    ArchiveQuery = 9,
     #[serde(other)]
     Unknown = 5,
 }
@@ -248,8 +251,9 @@ pub enum TaskStatus {
     Failed,
     PartiallySucceeded,
     Cancelled,
+    Waiting = 8,
     #[serde(other)]
-    Unknown,
+    Unknown = 7,
 }
 
 impl TaskStatus {
@@ -276,6 +280,14 @@ pub struct TaskProgress {
     pub processed_items: i32,
     pub success_items: i32,
     pub failed_items: i32,
+}
+
+impl TaskProgress {
+    /// Logical items. Zero means the producer supplied no total.
+    pub fn known_total(&self) -> Option<i32> {
+        (self.total_items > 0 && self.total_items >= self.processed_items)
+            .then_some(self.total_items)
+    }
 }
 
 #[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -399,9 +411,159 @@ pub struct TaskDetails {
     pub schema_profiling: Option<SchemaProfileTaskDetails>,
 }
 
+/// Stable reference for task discovery across sessions and numeric ID changes.
+#[derive(Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(transparent)]
+pub struct TaskIdentity(Uuid);
+
+impl std::fmt::Display for TaskIdentity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl std::str::FromStr for TaskIdentity {
+    type Err = ApiError;
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Uuid::parse_str(value)
+            .ok()
+            .filter(|uuid| uuid.get_variant() == Variant::RFC4122 && uuid.get_version().is_some())
+            .map(Self)
+            .ok_or(ApiError::InvalidTaskQuery {
+                reason: "expected a non-nil RFC task UUID",
+            })
+    }
+}
+
+impl<'de> Deserialize<'de> for TaskIdentity {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        String::deserialize(deserializer)?
+            .parse()
+            .map_err(serde::de::Error::custom)
+    }
+}
+
+impl std::fmt::Debug for TaskIdentity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("TaskIdentity([REDACTED])")
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct TaskObservation {
+    pub updated_at: HubuumDateTime,
+    #[serde(flatten)]
+    pub activity: TaskActivity,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(tag = "phase", rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum TaskActivity {
+    Waiting {
+        wait_reason: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        wait_operation: Option<String>,
+    },
+    Validating,
+    Processing,
+    CancellationPending,
+    Finished,
+    #[serde(other)]
+    Unknown,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(tag = "state", rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ArchiveResult {
+    NotProduced,
+    Available {
+        expires_at: HubuumDateTime,
+    },
+    Expired {
+        expires_at: HubuumDateTime,
+    },
+    #[serde(other)]
+    Unknown,
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum LifecycleAvailability {
+    Available,
+    Disabled,
+    Unconfigured,
+    Unsupported,
+    #[default]
+    #[serde(other)]
+    Unknown,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+#[non_exhaustive]
+pub struct ArchiveQueryModes {
+    pub exact_version: LifecycleAvailability,
+    pub as_of: LifecycleAvailability,
+    pub timeline: LifecycleAvailability,
+    pub predicate: LifecycleAvailability,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+#[non_exhaustive]
+pub struct HistoryManagementCapabilities {
+    pub list_policies: LifecycleAvailability,
+    pub list_warm_filesystems: LifecycleAvailability,
+    pub preview_warm_migration: LifecycleAvailability,
+    pub run_warm_migration: LifecycleAvailability,
+    pub inspect: LifecycleAvailability,
+    pub preview_policy: LifecycleAvailability,
+    pub apply_policy: LifecycleAvailability,
+    pub manage_holds: LifecycleAvailability,
+    pub size_accounting: LifecycleAvailability,
+    pub run_hot_expiry: LifecycleAvailability,
+    pub max_request_bytes: Option<u64>,
+    pub max_preview_rows: Option<u32>,
+    pub max_preview_samples: Option<u64>,
+    pub preview_lifetime_seconds: Option<i64>,
+    pub warm_filesystem_configured: Option<bool>,
+    pub warm_filesystem_readers: Option<u64>,
+    pub cold_retrieval: LifecycleAvailability,
+}
+
+/// Scoped to the current credential. Omitted admin fields do not confer access.
+#[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+#[non_exhaustive]
+pub struct LifecycleCapabilities {
+    pub task_discovery: LifecycleAvailability,
+    /// Whether the server checks expected UUIDs atomically on supported task operations.
+    pub task_identity_precondition: LifecycleAvailability,
+    pub archive_queries: ArchiveQueryModes,
+    pub archive_catalog_preview: Option<LifecycleAvailability>,
+    pub erasure_receipt: Option<LifecycleAvailability>,
+    pub history_management: Option<HistoryManagementCapabilities>,
+}
+
 #[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[non_exhaustive]
+#[serde(remote = "Self")]
 pub struct TaskResponse {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub task_identity: Option<TaskIdentity>,
+    /// Shared review state. Missing on servers that predate acknowledgement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acknowledged: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archive_result: Option<ArchiveResult>,
+    #[serde(skip)]
+    pub observation: Option<TaskObservation>,
+    #[serde(skip)]
+    pub archive_output: Option<String>,
     pub id: TaskId,
     pub kind: TaskKind,
     pub status: TaskStatus,
@@ -423,6 +585,51 @@ pub struct TaskResponse {
     #[serde(default)]
     pub unattempted_items: i32,
     pub remote_side_effect_state: Option<TaskRemoteSideEffectState>,
+}
+
+/// Receipt returned only after a complete streaming download and integrity checks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct TaskDownload {
+    /// Terminal task, including the stable UUID when supplied by the server.
+    pub task: TaskResponse,
+    /// Number of bytes written to the destination.
+    pub bytes_written: u64,
+    /// SHA-256 verified at EOF. Older exports may omit a digest.
+    pub verified_sha256: Option<[u8; 32]>,
+}
+
+// Keep the two exhaustive public counter and link structs source-compatible.
+// Their optional wire extensions live on the non-exhaustive response instead.
+impl<'de> Deserialize<'de> for TaskResponse {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        use serde::de::Error;
+        let mut value = serde_json::Value::deserialize(deserializer)?;
+        let observation = value.pointer_mut("/progress/observation").map(|v| v.take());
+        let output = value.pointer_mut("/links/archive_output").map(|v| v.take());
+        let mut task = Self::deserialize(value).map_err(D::Error::custom)?;
+        task.observation =
+            Option::deserialize(observation.unwrap_or_default()).map_err(D::Error::custom)?;
+        task.archive_output =
+            Option::deserialize(output.unwrap_or_default()).map_err(D::Error::custom)?;
+        Ok(task)
+    }
+}
+
+impl Serialize for TaskResponse {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::Error;
+        let mut value =
+            Self::serialize(self, serde_json::value::Serializer).map_err(S::Error::custom)?;
+        if let Some(obs) = &self.observation {
+            value["progress"]["observation"] =
+                serde_json::to_value(obs).map_err(S::Error::custom)?;
+        }
+        if let Some(url) = &self.archive_output {
+            value["links"]["archive_output"] = url.clone().into();
+        }
+        value.serialize(serializer)
+    }
 }
 
 impl std::fmt::Debug for TaskResponse {
@@ -646,9 +853,19 @@ mod tests {
         assert!(serde_json::from_value::<super::TaskTraceId>(serde_json::json!(input)).is_err());
     }
 
+    #[rstest::rstest]
+    #[case::nil("00000000-0000-0000-0000-000000000000")]
+    #[case::non_rfc_variant("00000000-0000-4000-0000-000000000001")]
+    #[case::unknown_version("00000000-0000-f000-8000-000000000001")]
+    fn task_identity_rejects_invalid_logical_identities(#[case] raw: &str) {
+        assert!(raw.parse::<TaskIdentity>().is_err());
+        assert!(serde_json::from_value::<TaskIdentity>(serde_json::json!(raw)).is_err());
+    }
+
     #[test]
     fn discovery_identities_validate_and_serialize() {
         use super::*;
+
         let trace = TaskTraceId::new("0123456789ABCDEF0123456789ABCDEF").unwrap();
         assert_eq!(trace.as_str(), "0123456789abcdef0123456789abcdef");
         assert_eq!(serde_json::to_value(&trace).unwrap(), trace.as_str());

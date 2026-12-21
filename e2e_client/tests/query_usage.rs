@@ -87,6 +87,13 @@ macro_rules! workflow {
         let submitted = $send!($client.backups().submit(BackupRequest::default()).send()).unwrap();
         let completed = $send!($client.tasks().wait(submitted.id).send()).unwrap();
         assert!(completed.status.is_success());
+        let stream = $send!($client.backups().output_stream(submitted.id)).unwrap();
+        assert!(stream.expected_sha256().is_some());
+        let mut bytes = Vec::new();
+        let written = $send!(stream.download_to(&mut bytes)).unwrap();
+        let details = completed.details.as_ref().unwrap().backup.as_ref().unwrap();
+        assert_eq!(Some(written as i64), details.byte_size);
+        assert_eq!(bytes.len() as u64, written);
         let backup = $send!($client.backups().output(submitted.id)).unwrap();
         assert_eq!(backup.backup_version, 10);
         assert!(backup.has_supported_version());

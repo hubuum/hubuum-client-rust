@@ -1,4 +1,5 @@
 use super::*;
+use crate::WorkloadReason;
 
 /// Retry configuration applied to requests that are safe to replay.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,6 +48,17 @@ impl Default for RetryPolicy {
             max_delay: std::time::Duration::from_secs(2),
         }
     }
+}
+
+/// A cumulative work limit cannot drain like ordinary task occupancy.
+/// Use the same bounded error decoder as the final response in both transports.
+pub(crate) fn check_capacity_retry<T>(response: Result<T, ApiError>) -> Result<(), ApiError> {
+    if let Err(error) = response
+        && error.workload_reason() == Some(WorkloadReason::TaskCapacityCumulativeWork)
+    {
+        return Err(error);
+    }
+    Ok(())
 }
 
 pub(crate) fn is_replay_safe(method: &Method, has_idempotency_key: bool) -> bool {

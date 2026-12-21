@@ -5,6 +5,7 @@ use crate::{RequestPlan, TransportResponse};
 use std::time::Duration;
 
 pub(super) struct StreamingResponse {
+    pub(super) status: reqwest::StatusCode,
     pub(super) headers: reqwest::header::HeaderMap,
     pub(super) content_length: Option<u64>,
     pub(super) body: std::pin::Pin<
@@ -90,21 +91,27 @@ impl Client<Authenticated> {
         query_params: Vec<QueryFilter>,
         post_params: T,
     ) -> Result<StreamingResponse, ApiError> {
+        self.request_stream_endpoint(EndpointRequest {
+            method,
+            endpoint,
+            url_params,
+            query_params,
+            body: post_params,
+            headers: &[],
+        })
+        .await
+    }
+
+    pub(super) async fn request_stream_endpoint<T: Serialize>(
+        &self,
+        request: EndpointRequest<'_, T>,
+    ) -> Result<StreamingResponse, ApiError> {
         let token = self.ready_token().await?;
-        TraceSpan::request("stream", &method, endpoint.path())
+        let method = request.method.clone();
+        TraceSpan::request("stream", &method, request.endpoint.path())
             .run_async(async {
                 use futures_util::StreamExt;
-
-                let plan = EndpointRequest {
-                    method: method.clone(),
-                    endpoint,
-                    url_params,
-                    query_params,
-                    body: post_params,
-                    headers: &[],
-                }
-                .prepare(self.base_url(), &token)?
-                .plan;
+                let plan = request.prepare(self.base_url(), &token)?.plan;
                 let request_url = plan.url.to_string();
                 debug!("{} {}", method, shared::redacted_url_for_log(&request_url));
                 if let Some(transport) = self.transport() {
@@ -123,6 +130,7 @@ impl Client<Authenticated> {
                         Ok::<_, ApiError>(bytes::Bytes::from(response.body))
                     });
                     return Ok(StreamingResponse {
+                        status: response.status,
                         headers: response.headers,
                         content_length,
                         body: diagnostics::stream(Box::pin(body)),
@@ -132,12 +140,14 @@ impl Client<Authenticated> {
                 let request = plan.into_async_request(self.http_client());
                 let response = self.send_with_retry(&method, false, request).await?;
                 let response = self.check_success(&method, &request_url, response).await?;
+                let status = response.status();
                 let headers = response.headers().clone();
                 let content_length = response.content_length();
                 let body = response
                     .bytes_stream()
                     .map(|chunk| chunk.map_err(ApiError::from));
                 Ok(StreamingResponse {
+                    status,
                     headers,
                     content_length,
                     body: diagnostics::stream(Box::pin(body)),

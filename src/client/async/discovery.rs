@@ -147,6 +147,12 @@ impl SchemaProfileRunOp {
         self
     }
 
+    /// Double the poll delay during inactivity with jitter and a five second cap.
+    pub fn adaptive_polling(mut self) -> Self {
+        self.wait_options = self.wait_options.adaptive();
+        self
+    }
+
     pub fn timeout(mut self, timeout: Option<std::time::Duration>) -> Self {
         self.wait_options = self.wait_options.with_timeout(timeout);
         self
@@ -158,7 +164,7 @@ impl SchemaProfileRunOp {
         let task = schema
             .client
             .tasks()
-            .wait(task.id)
+            .wait_for(&task)
             .with_options(self.wait_options)
             .send()
             .await?;

@@ -167,3 +167,40 @@ in `RuntimeSettingsDescriptor::schema`. String enums may also carry
 `x-enum-descriptions`, mapping supported wire values to plain-text explanations.
 Use these server-provided labels and explanations in client help; unknown
 annotations are retained without requiring a client release.
+
+## Project 3 preview
+
+The release target stays at v0.0.25. These convenience APIs also read the
+[Project 3 task contract](https://github.com/hubuum/hubuum/blob/3118331db1c63eaa8853d5b2592f68875673dc6e/docs/task_api.md).
+Check lifecycle capabilities with the current credential. A 404 on discovery
+means the extension is unavailable. Other errors remain visible. Omitted
+administrator fields grant no access. Use UUID filters only when task discovery
+is available. The [guarded task helpers](docs/exports-and-tasks.md#guard-operations-against-numeric-id-reuse)
+require the current server to advertise `task_identity_precondition` as
+`available`. Older servers may ignore the expected UUID header.
+Automatic result reads, including buffered runs and every import page,
+require this check when a task UUID is known. Upgrade intermediate preview
+servers that return UUIDs without advertising support. The pinned server
+returns no UUID and keeps its existing behavior. Explicit numeric lookups
+remain available without this protection.
+The task reader exposes optional `acknowledged` state. A guarded handle can
+acknowledge one terminal task. Bulk acknowledgement is outside this preview.
+Generated release operations still reflect the pinned server.
+
+The client recognizes [backup formats 11 and 12](docs/backups-and-computed-fields.md#full-system-backups).
+The pinned v0.0.25 server restores formats 6–10 only.
+
+The receipt fixtures in `tests/fixtures/task_submission_outcomes.json` are from
+[the server tests](https://github.com/hubuum/hubuum/blob/3118331db1c63eaa8853d5b2592f68875673dc6e/tests/fixtures/lifecycle/task_submission_outcomes.json).
+A 409 can mean a changed payload, a reserved key or an unverifiable legacy
+request. A recognized 410 means details expired. Keep the original key and
+payload for a safe retry. Generating a new key requests new effects.
+Use the retry hint only when replay is safe.
+An unavailable identity or reconciliation failure may require operator action.
+
+Use the original response bytes for verification. The project server sends
+`Content-Digest` with SHA-256. Legacy backup headers are also checked. Older
+exports can omit the digest. Without one, completion means EOF and any
+advertised length check passed. Check the task's output availability and expiry
+before downloading. Access is checked again on download. Start from byte zero
+after failure, using a fresh sink. No partial response or range resume is supported.

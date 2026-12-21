@@ -311,16 +311,16 @@ async fn cancellation_never_reuses_the_refresh_credential() {
 }
 
 #[rstest]
-#[case::migrated(StatusCode::NOT_FOUND)]
+#[case::legacy_server(StatusCode::NOT_FOUND)]
 #[case::rejected(StatusCode::UNAUTHORIZED)]
 #[tokio::test]
-async fn async_pat_authentication_falls_back_only_when_the_legacy_route_is_absent(
-    #[case] legacy: StatusCode,
+async fn async_pat_authentication_falls_back_only_when_the_v1_route_is_absent(
+    #[case] v1: StatusCode,
 ) {
     let transport = Arc::new(MockTransport::default());
     push(
         &transport,
-        legacy,
+        v1,
         json!({"error":"legacy", "message":"legacy"}),
     );
     push(&transport, StatusCode::OK, json!({"message":"valid"}));
@@ -331,7 +331,7 @@ async fn async_pat_authentication_falls_back_only_when_the_legacy_route_is_absen
     let result = client
         .login_with_token(hubuum_client::Token::new("pat-secret"))
         .await;
-    if legacy == StatusCode::UNAUTHORIZED {
+    if v1 == StatusCode::UNAUTHORIZED {
         assert!(result.is_err());
         assert_eq!(transport.requests().len(), 1);
         return;
@@ -352,8 +352,8 @@ async fn async_pat_authentication_falls_back_only_when_the_legacy_route_is_absen
     assert_eq!(
         paths,
         [
-            "/api/v0/auth/validate",
             "/api/v1/auth/validate",
+            "/api/v0/auth/validate",
             "/api/v0/auth/logout",
             "/api/v1/auth/logout"
         ]
@@ -361,15 +361,13 @@ async fn async_pat_authentication_falls_back_only_when_the_legacy_route_is_absen
 }
 
 #[rstest]
-#[case::migrated(StatusCode::NOT_FOUND)]
+#[case::legacy_server(StatusCode::NOT_FOUND)]
 #[case::rejected(StatusCode::UNAUTHORIZED)]
-fn blocking_pat_authentication_falls_back_only_when_the_legacy_route_is_absent(
-    #[case] legacy: StatusCode,
-) {
+fn blocking_pat_authentication_falls_back_only_when_the_v1_route_is_absent(#[case] v1: StatusCode) {
     let transport = Arc::new(MockTransport::default());
     push(
         &transport,
-        legacy,
+        v1,
         json!({"error":"legacy", "message":"legacy"}),
     );
     push(&transport, StatusCode::OK, json!({"message":"valid"}));
@@ -378,7 +376,7 @@ fn blocking_pat_authentication_falls_back_only_when_the_legacy_route_is_absent(
         .build()
         .unwrap();
     let result = client.login_with_token(hubuum_client::Token::new("pat-secret"));
-    if legacy == StatusCode::UNAUTHORIZED {
+    if v1 == StatusCode::UNAUTHORIZED {
         assert!(result.is_err());
         assert_eq!(transport.requests().len(), 1);
         return;
@@ -399,8 +397,8 @@ fn blocking_pat_authentication_falls_back_only_when_the_legacy_route_is_absent(
     assert_eq!(
         paths,
         [
-            "/api/v0/auth/validate",
             "/api/v1/auth/validate",
+            "/api/v0/auth/validate",
             "/api/v0/auth/logout",
             "/api/v1/auth/logout"
         ]
